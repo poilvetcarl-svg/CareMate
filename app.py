@@ -716,7 +716,7 @@ def calculate_risk_score(data):
         factors.append({"factor": "No recent vaccinations", "points": 3, "icon": "💉"})
 
     # Free-text conditions we could not map to a guideline category: shown, not scored
-    for phrase in (data.get("conditions_other_unmatched") or [])[:3]:
+    for phrase in (data.get("conditions_other_unmatched") or [])[:5]:
         factors.append({"factor": f"Also reported: {phrase}", "points": 0, "icon": "📝"})
 
     # "Not sure" adds no points (we can't score what we don't know) but is shown so the user confirms it
@@ -984,7 +984,7 @@ def pwa_manifest():
 def pwa_service_worker():
     """Served from root so its scope covers the whole app."""
     sw = """
-const CACHE = 'caremate-v11';
+const CACHE = 'caremate-v12';
 const CORE = ['/', '/offline', '/static/css/style.css', '/static/img/logo-icon.png', '/static/img/favicon-192.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE).catch(() => {})).then(() => self.skipWaiting()));
@@ -3594,10 +3594,15 @@ def _apply_other_conditions(data):
     data["conditions"] = conds
     if res["pregnant"] and data.get("sex") == "female":
         data["pregnant"] = "yes"
-    data["conditions_other_unmatched"] = res["unmatched"]
+    # Named conditions without a guideline category, then anything unidentified, are shown for the doctor
+    data["conditions_other_unmatched"] = [n["name"] for n in res["noted"]] + res["unmatched"]
+    return _parse_payload(res) | {"text": text}
+
+
+def _parse_payload(res):
     return {
-        "text": text,
         "matched": [{"key": k, "label": VACCINE_DATA["risk_factors"][k]["label"]} for k in res["matched"]],
+        "noted": [{"name": n["name"], "name_id": n["name_id"]} for n in res["noted"]],
         "pregnant": res["pregnant"],
         "unmatched": res["unmatched"],
     }
@@ -3611,13 +3616,11 @@ def parse_conditions_api():
     text = body.get("text", "")
     if not isinstance(text, str) or len(text) > 300:
         return jsonify({"error": "text must be at most 300 characters"}), 400
-    # Rules only here: instant and free while typing. The AI pass runs once, on submit.
-    res = parse_conditions(text, None) if text.strip() else {"matched": [], "pregnant": False, "unmatched": []}
-    return jsonify({
-        "matched": [{"key": k, "label": VACCINE_DATA["risk_factors"][k]["label"]} for k in res["matched"]],
-        "pregnant": res["pregnant"],
-        "unmatched": res["unmatched"],
-    })
+    # ai=false: instant rules pass while typing. ai=true: name anything left (typos, rare conditions).
+    use_ai = bool(body.get("ai"))
+    res = (parse_conditions(text, client if use_ai else None) if text.strip()
+           else {"matched": [], "pregnant": False, "noted": [], "unmatched": []})
+    return jsonify(_parse_payload(res))
 
 
 @app.route("/api/recommend", methods=["POST"])

@@ -1163,3 +1163,5 @@ h1, h2, h3, .section-title, .hero-title { font-weight: 600; letter-spacing: -0.0
 .or-note { color: #4A4852; line-height: 1.45; }
 .or-wait { color: #9A97A0; }
 .ps-chip.note { background: rgba(185,180,240,.25); color: #4B4599; }
+.or-ok span.n { background: rgba(185,180,240,.28); color: #4B4599; }
+.or-note.warn { color: #95601F; }

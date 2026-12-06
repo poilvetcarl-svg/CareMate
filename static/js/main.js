@@ -135,33 +135,47 @@ function initOtherCondition() {
   document.getElementById('noneCondition')?.addEventListener('change', () => setTimeout(sync, 0));
 
   let timer = null, seq = 0;
+  const call = async (text, ai) => {
+    const r = await fetch('/api/conditions/parse', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text, ai })
+    });
+    return r.ok ? r.json() : null;
+  };
+  const render = (d, pending) => {
+    // Tick the matching cards so the person sees it counted
+    (d.matched || []).forEach(m => {
+      const el = document.querySelector(`input[name="conditions"][value="${m.key}"]`);
+      if (el && !el.checked) { el.checked = true; el.dispatchEvent(new Event('change')); }
+    });
+    const chips = [
+      ...(d.matched || []).map(m => `<span>${esc(m.label)}</span>`),
+      ...(d.pregnant ? [`<span>${isId ? 'Kehamilan' : 'Pregnancy'}</span>`] : []),
+      ...(d.noted || []).map(n => `<span class="n">${esc(isId ? n.name_id : n.name)}</span>`),
+    ];
+    const parts = [];
+    if (chips.length) parts.push(`<div class="or-ok"><b>${isId ? 'Dikenali' : 'Recognised'}</b>${chips.join('')}</div>`);
+    if ((d.noted || []).length) parts.push(`<div class="or-note">${isId ? 'Yang berwarna ungu dicatat untuk analisis AI dan dokter Anda.' : 'Purple ones are noted for your AI analysis and your doctor.'}</div>`);
+    if ((d.unmatched || []).length) parts.push(pending
+      ? `<div class="or-wait">${isId ? 'Mengenali' : 'Identifying'} ${d.unmatched.map(esc).join(', ')}...</div>`
+      : `<div class="or-note warn">${isId ? 'Tidak kami kenali:' : 'We could not identify:'} ${d.unmatched.map(esc).join(', ')}. ${isId ? 'Periksa ejaannya, atau biarkan untuk dokter Anda.' : 'Check the spelling, or leave it for your doctor.'}</div>`);
+    out.innerHTML = parts.join('');
+  };
   ta.addEventListener('input', () => {
     clearTimeout(timer);
     const text = ta.value.trim();
     if (!text) { out.innerHTML = ''; return; }
-    out.innerHTML = `<span class="or-wait">${isId ? 'Membaca...' : 'Reading...'}</span>`;
     timer = setTimeout(async () => {
       const my = ++seq;
       try {
-        const r = await fetch('/api/conditions/parse', {
-          method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRFToken': document.querySelector('meta[name="csrf-token"]')?.content || '' },
-          body: JSON.stringify({ text })
-        });
+        const quick = await call(text, false);           // instant word list
+        if (my !== seq || !quick) return;
+        render(quick, quick.unmatched.length > 0);
+        if (!quick.unmatched.length) return;
+        const full = await call(text, true);             // AI names typos and rarer conditions
         if (my !== seq) return;
-        const d = await r.json();
-        if (!r.ok) { out.innerHTML = ''; return; }
-        // Tick the matching cards so the person sees it counted
-        (d.matched || []).forEach(m => {
-          const el = document.querySelector(`input[name="conditions"][value="${m.key}"]`);
-          if (el && !el.checked) { el.checked = true; el.dispatchEvent(new Event('change')); }
-        });
-        const parts = [];
-        if ((d.matched || []).length) parts.push(`<div class="or-ok"><b>${isId ? 'Dikenali' : 'Recognised'}</b>${d.matched.map(m => `<span>${esc(m.label)}</span>`).join('')}</div>`);
-        if (d.pregnant) parts.push(`<div class="or-ok"><b>${isId ? 'Dikenali' : 'Recognised'}</b><span>${isId ? 'Kehamilan' : 'Pregnancy'}</span></div>`);
-        if ((d.unmatched || []).length) parts.push(`<div class="or-note">${isId ? 'Belum dikenali otomatis, tetap kami gunakan dalam analisis AI dan tampilkan untuk dokter:' : 'Not recognised automatically. We will still use it in your AI analysis and show it for your doctor:'} ${d.unmatched.map(esc).join(', ')}</div>`);
-        out.innerHTML = parts.join('');
-      } catch (e) { out.innerHTML = ''; }
-    }, 650);
+        render(full || quick, false);
+      } catch (e) { /* keep whatever is shown */ }
+    }, 600);
   });
 }
 
