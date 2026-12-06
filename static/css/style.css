@@ -1198,3 +1198,23 @@ h1, h2, h3, .section-title, .hero-title { font-weight: 600; letter-spacing: -0.0
 .mind-book { display: inline-flex; margin-top: 14px; }
 .mind-safety { font-size: 12px; color: #6B6872; margin: 14px 0 0; line-height: 1.5; }
 @media (max-width: 640px) { .mind-grid { grid-template-columns: 1fr; } .mind-help { flex-direction: column; align-items: flex-start; } }
+
+/* Mood card v2: support options and tips */
+.ps-chip-link { text-decoration: none; cursor: pointer; }
+.ps-chip-link:hover { background: rgba(185,180,240,.42); }
+.mind-sup-title { font-size: 11.5px; text-transform: uppercase; letter-spacing: .06em; color: #6B6872; font-weight: 700; margin: 20px 0 10px; }
+.mind-sup { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.mind-opt-card { display: flex; flex-direction: column; gap: 6px; padding: 14px; border: 1px solid #E6E2DA; border-radius: 14px; text-decoration: none; color: inherit; background: #fff; transition: border-color .15s, box-shadow .15s; }
+.mind-opt-card:hover { border-color: #6FD3C6; box-shadow: 0 4px 14px rgba(22,21,26,.06); }
+.mind-opt-card b { font-size: 14.5px; color: #16151A; }
+.mind-opt-card span { font-size: 12.5px; color: #4A4852; line-height: 1.45; flex: 1; }
+.mind-opt-card em { font-style: normal; font-size: 13px; font-weight: 700; color: #147C75; }
+.mind-opt-card.primary { background: #16151A; border-color: #16151A; }
+.mind-opt-card.primary b, .mind-opt-card.primary em { color: #fff; }
+.mind-opt-card.primary span { color: rgba(255,255,255,.75); }
+.mind-tips { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px 18px; }
+.mind-tips li { display: flex; flex-direction: column; padding-left: 14px; border-left: 2px solid rgba(26,156,147,.35); }
+.mind-tips b { font-size: 13.5px; color: #16151A; }
+.mind-tips span { font-size: 12.5px; color: #4A4852; line-height: 1.45; }
+.mind-safety { padding: 10px 12px; background: #F6F4EF; border-radius: 10px; }
+@media (max-width: 640px) { .mind-sup, .mind-tips { grid-template-columns: 1fr; } }

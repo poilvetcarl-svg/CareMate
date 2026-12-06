@@ -451,22 +451,52 @@ function renderMind(mind) {
     return `<span class="mind-lvl ${cls}">${lvl}</span><span class="mind-sc">${score}/6</span>`;
   };
   const levelText = {
-    normal: T('In the normal range', 'Dalam rentang normal'),
-    mild: T('Mild', 'Ringan'),
-    moderate: T('Moderate', 'Sedang'),
-    severe: T('Severe', 'Berat'),
+    normal: T('Normal range', 'Rentang normal'), mild: T('Mild', 'Ringan'),
+    moderate: T('Moderate', 'Sedang'), severe: T('Severe', 'Berat'),
   }[mind.level];
-  const msg = mind.positive
-    ? T('Your answers suggest you have been carrying a lot lately. That is common and treatable. A conversation with a psychologist or doctor is the right next step; they can confirm what is going on and help.',
-        'Jawaban Anda menunjukkan Anda sedang menanggung banyak beban akhir-akhir ini. Ini umum dan dapat ditangani. Berbicara dengan psikolog atau dokter adalah langkah yang tepat; mereka dapat memastikan kondisinya dan membantu.')
-    : T('Your answers do not point to significant low mood or anxiety right now. Check in again if things change.',
-        'Jawaban Anda tidak menunjukkan suasana hati rendah atau kecemasan yang berarti saat ini. Periksa lagi jika keadaan berubah.');
-  const help = mind.total >= 6 ? `
-      <div class="mind-help">
-        <div><b>${T('Talk to someone today', 'Bicara dengan seseorang hari ini')}</b>
-        <span>${T('Healing119, the Ministry of Health mental health line: call 119, extension 8. Free.', 'Healing119, layanan kesehatan jiwa Kemenkes: telepon 119, ekstensi 8. Gratis.')}</span></div>
-        <a class="mind-call" href="tel:119">${T('Call 119', 'Telepon 119')}</a>
-      </div>` : '';
+  const what = mind.dep_positive && mind.anx_positive ? T('low mood and anxiety', 'suasana hati rendah dan kecemasan')
+    : mind.dep_positive ? T('low mood', 'suasana hati rendah') : T('anxiety', 'kecemasan');
+
+  let msg, tips, support = '';
+  if (!mind.positive) {
+    msg = T('Your answers do not point to significant low mood or anxiety right now. Keep doing what works for you, and take the check again if things change.',
+            'Jawaban Anda tidak menunjukkan suasana hati rendah atau kecemasan yang berarti saat ini. Lanjutkan kebiasaan baik Anda, dan ulangi pemeriksaan ini jika keadaan berubah.');
+    tips = [
+      [T('Protect your sleep', 'Jaga tidur Anda'), T('Aim for 7 to 9 hours at regular times.', 'Usahakan 7 sampai 9 jam pada jam yang teratur.')],
+      [T('Keep moving', 'Tetap bergerak'), T('30 minutes of walking most days helps mood and stress.', 'Jalan kaki 30 menit hampir setiap hari membantu suasana hati dan stres.')],
+      [T('Stay connected', 'Tetap terhubung'), T('Regular time with people you trust is protective.', 'Waktu rutin bersama orang yang Anda percaya melindungi kesehatan mental.')],
+    ];
+  } else {
+    msg = T(`Your answers point to ${what} over the last two weeks${mind.total >= 6 ? ', at a level where professional support really helps' : ''}. This is common, it is not a weakness, and it responds well to treatment. The most useful next step is to talk to a psychologist, or to your doctor, who can confirm what is going on and agree a plan with you.`,
+            `Jawaban Anda menunjukkan ${what} selama dua minggu terakhir${mind.total >= 6 ? ', pada tingkat di mana dukungan profesional sangat membantu' : ''}. Ini umum, bukan tanda kelemahan, dan dapat ditangani dengan baik. Langkah paling berguna adalah berbicara dengan psikolog atau dokter Anda, yang dapat memastikan kondisinya dan menyusun rencana bersama Anda.`);
+    tips = [
+      [T('Tell someone you trust', 'Ceritakan pada orang yang Anda percaya'), T('A friend, partner or family member. You do not have to carry this alone.', 'Teman, pasangan, atau keluarga. Anda tidak harus menanggungnya sendiri.')],
+      [T('Keep a simple routine', 'Jaga rutinitas sederhana'), T('Regular sleep and meal times, and daylight in the morning.', 'Jam tidur dan makan yang teratur, serta paparan sinar matahari pagi.')],
+      [T('Move a little every day', 'Bergerak sedikit setiap hari'), T('Even a 20 minute walk measurably lifts mood.', 'Jalan kaki 20 menit pun terbukti memperbaiki suasana hati.')],
+      [T('Go easy on alcohol and caffeine', 'Kurangi alkohol dan kafein'), T('Both make anxiety and sleep worse.', 'Keduanya memperburuk kecemasan dan tidur.')],
+      [T('Slow your breathing when worry spikes', 'Atur napas saat cemas memuncak'), T('Breathe in for 4, out for 6, for two minutes.', 'Tarik napas 4 hitungan, buang 6 hitungan, selama dua menit.')],
+    ];
+    support = `
+      <div class="mind-sup-title">${T('Get support', 'Dapatkan dukungan')}</div>
+      <div class="mind-sup">
+        <a class="mind-opt-card primary" href="/clinics?book=${encodeURIComponent('check:mental_health')}">
+          <b>${T('Book a psychologist', 'Pesan psikolog')}</b>
+          <span>${T('In person at a hospital or clinic near you. The first session is a conversation, nothing more.', 'Tatap muka di rumah sakit atau klinik terdekat. Sesi pertama hanyalah percakapan.')}</span>
+          <em>${T('Book', 'Pesan')} →</em>
+        </a>
+        <a class="mind-opt-card" href="/teleconsultation">
+          <b>${T('Talk it through now', 'Bicarakan sekarang')}</b>
+          <span>${T('Chat with the CareMate assistant to prepare questions for your appointment.', 'Mengobrol dengan asisten CareMate untuk menyiapkan pertanyaan untuk janji temu Anda.')}</span>
+          <em>${T('Open chat', 'Buka chat')} →</em>
+        </a>
+        <a class="mind-opt-card" href="tel:119">
+          <b>Healing119</b>
+          <span>${T('Free Ministry of Health mental health line. Call 119, extension 8.', 'Layanan kesehatan jiwa gratis dari Kemenkes. Telepon 119, ekstensi 8.')}</span>
+          <em>${T('Call 119', 'Telepon 119')} →</em>
+        </a>
+      </div>`;
+  }
+
   const html = `
   <div id="mindSection" class="vaccines-section mind-card" style="margin-top:32px">
     <h3 class="vaccines-title">${T('Mood and Anxiety', 'Suasana Hati dan Kecemasan')}<span class="vaccines-count">PHQ-4</span></h3>
@@ -477,14 +507,16 @@ function renderMind(mind) {
         <div class="mind-cell"><div class="mind-lab">${T('Overall', 'Keseluruhan')}</div><span class="mind-lvl ${mind.level === 'normal' ? 'ok' : mind.total >= 6 ? 'hi' : 'mid'}">${levelText}</span><span class="mind-sc">${mind.total}/12</span></div>
       </div>
       <p class="mind-msg">${msg}</p>
-      ${help}
-      ${mind.positive ? `<a class="hc-book mind-book" href="/clinics?book=${encodeURIComponent('check:mental_health')}">${T('Book a consultation', 'Pesan konsultasi')} →</a>` : ''}
-      <p class="mind-safety">${T('If you are thinking about harming yourself, call 119 ext. 8 or go to the nearest IGD (emergency room) now.', 'Jika Anda berpikir untuk menyakiti diri sendiri, telepon 119 ekst. 8 atau segera ke IGD terdekat.')}
-        ${T('This is a screen, not a diagnosis.', 'Ini skrining, bukan diagnosis.')}</p>
+      ${support}
+      <div class="mind-sup-title">${T('What you can do this week', 'Yang bisa Anda lakukan minggu ini')}</div>
+      <ul class="mind-tips">${tips.map(([h, d]) => `<li><b>${h}</b><span>${d}</span></li>`).join('')}</ul>
+      <p class="mind-safety"><b>${T('If you are thinking about harming yourself', 'Jika Anda berpikir untuk menyakiti diri sendiri')}</b>, ${T('call 119 ext. 8 or go to the nearest IGD (emergency room) now.', 'telepon 119 ekst. 8 atau segera ke IGD terdekat.')}
+        ${T('This check is a screen, not a diagnosis.', 'Pemeriksaan ini adalah skrining, bukan diagnosis.')}</p>
     </div>
   </div>`;
-  const anchor = document.getElementById('screeningsSection') || document.querySelector('.vaccines-section');
-  if (anchor) anchor.insertAdjacentHTML('afterend', html);
+  // Right under the score card, before the vaccines, so it is seen
+  const vax = document.querySelector('.vaccines-section:not(#screeningsSection):not(#mindSection)');
+  if (vax) vax.insertAdjacentHTML('beforebegin', html);
 }
 
 function toggleMoreScreenings(btn) {
@@ -642,10 +674,15 @@ function renderRiskScore(risk, result) {
   if (tbody) {
     const rows = [...factors].sort((a, b) => (b.act - a.act) || (b.points - a.points));
     tbody.innerHTML = rows.map(f => {
-      const lvl = f.points >= 4 ? 3 : f.points >= 2 ? 2 : f.points >= 1 ? 1 : 0;
+      const isMood = /^Mood and anxiety/i.test(f.factor);
+      const mt = (result && result.mind) ? result.mind.total : 0;
+      const lvl = isMood ? (mt >= 9 ? 3 : mt >= 6 ? 2 : 1)
+        : f.points >= 4 ? 3 : f.points >= 2 ? 2 : f.points >= 1 ? 1 : 0;
       const bars = [1, 2, 3].map(i => `<i class="${i <= lvl ? 'on' : ''}"></i>`).join('');
-      const note = /^(Also reported|Mood and anxiety)/i.test(f.factor);
-      const chip = note
+      const note = /^Also reported/i.test(f.factor);
+      const chip = isMood
+        ? `<a class="ps-chip note ps-chip-link" href="#mindSection" onclick="event.preventDefault();document.getElementById('mindSection')?.scrollIntoView({behavior:'smooth',block:'start'})">${isId ? 'Lihat saran' : 'See advice'} ↓</a>`
+        : note
         ? `<span class="ps-chip note">${isId ? 'Bahas dengan dokter' : 'Discuss with a doctor'}</span>`
         : f.act
         ? `<span class="ps-chip act">${isId ? 'Bisa ditingkatkan' : 'Can improve'}</span>`
@@ -657,8 +694,12 @@ function renderRiskScore(risk, result) {
   // Recommended next: top vaccines, then the top screening
   const recs = document.getElementById('psRecs');
   if (recs) {
+    const moodPos = !!(result && result.mind && result.mind.positive);
     const items = [
-      ...vax.slice(0, 2).map(v => ({ name: v.name, why: (v.reasons || [])[0] || '' })),
+      ...(moodPos ? [{ name: isId ? 'Bicara dengan psikolog' : 'Talk to a psychologist',
+        why: isId ? 'Jawaban Anda tentang suasana hati dan kecemasan menyarankan konsultasi. Lihat saran di bawah.'
+                  : 'Your mood and anxiety answers suggest a consultation. See the advice below.' }] : []),
+      ...vax.slice(0, moodPos ? 1 : 2).map(v => ({ name: v.name, why: (v.reasons || [])[0] || '' })),
       ...scr.slice(0, 1).map(s => ({ name: s.name, why: (s.reasons || [])[0] || s.frequency || '' })),
     ];
     recs.innerHTML = items.map(it => `<li><b>${esc(it.name)}</b>${it.why ? `<span>${esc(it.why)}</span>` : ''}</li>`).join('')
