@@ -7,8 +7,8 @@
   <link rel="apple-touch-icon" href="/static/img/favicon-192.png" />
   <title>Find a Clinic, CareMate</title>
   <meta name="description" content="Find verified vaccination clinics across Jakarta with live availability, transparent pricing and instant booking." />
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css', v='d7-14') }}" />
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css', v='d7-14') }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css', v='d7-15') }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css', v='d7-15') }}" />
   <link href="https://cdnjs.cloudflare.com/ajax/libs/tabler-icons/3.35.0/tabler-icons-outline.min.css" rel="stylesheet" />
   {% include "_pwa_head.html" %}
 </head>
@@ -111,7 +111,7 @@
   {% for clinic in clinics %}
   {% set voffered = clinic.vaccines_offered | from_json %}
   <div class="clinic-card{% if clinic.home_service %} clinic-card-home{% endif %}" data-name="{{ clinic.name }} {{ clinic.branch }} {{ clinic.network }}" data-vaccines="{{ clinic.vaccines_offered }}"
-       data-home="{{ 'true' if clinic.home_service else 'false' }}" data-lat="{{ clinic.latitude }}" data-lng="{{ clinic.longitude }}" style="display:none">
+       data-home="{{ 'true' if clinic.home_service else 'false' }}" data-psych="{{ 'true' if (clinic.name, clinic.branch) in psych_clinics else 'false' }}" data-lat="{{ clinic.latitude }}" data-lng="{{ clinic.longitude }}" style="display:none">
 
     {% if clinic.home_service %}
     {% set hm = home_meta.get(clinic.network) %}
@@ -142,6 +142,9 @@
       </div>
     </div>
     <div class="home-area"><i class="ti ti-map-pin"></i>{{ clinic.address }}</div>
+    {% if (clinic.name, clinic.branch) in psych_clinics %}
+    <div class="psych-tag"><i class="ti ti-brain"></i>{{ 'Klinik psikologi dan psikiatri (berbayar, tarif tergantung dokter)' if LANG == 'id' else 'Psychology and psychiatry clinic (paid, fees vary by doctor)' }}</div>
+    {% endif %}
     <div class="home-services">
       {% for s in (cm.services if cm else [])[:5] %}
       <span class="home-srv"><i class="ti ti-circle-check"></i>{{ s }}</span>
@@ -162,6 +165,28 @@
 
   </div>
   {% endfor %}
+</div>
+
+<!-- Free mental health options, shown when booking a psychologist -->
+<div class="psych-free hidden" id="psychFree">
+  <h2>{{ 'Pilihan gratis' if LANG == 'id' else 'Free options' }}</h2>
+  <div class="psych-free-lines">
+    <div><b>Healing119</b><span>{{ 'Layanan kesehatan jiwa Kemenkes. Telepon 119, ekstensi 8.' if LANG == 'id' else 'Ministry of Health mental health line. Call 119, extension 8.' }}</span><a href="tel:119">{{ 'Telepon' if LANG == 'id' else 'Call' }}</a></div>
+    <div><b>JakCare</b><span>{{ 'Konseling psikolog untuk warga Jakarta, gratis, 24 jam. Telepon 0800-1500-119 atau lewat aplikasi JAKI.' if LANG == 'id' else 'Psychologist counselling for Jakarta residents, free, 24 hours. Call 0800-1500-119 or use the JAKI app.' }}</span><a href="tel:08001500119">{{ 'Telepon' if LANG == 'id' else 'Call' }}</a></div>
+  </div>
+  <h3>{{ 'Puskesmas dengan psikolog, ditanggung BPJS' if LANG == 'id' else 'Puskesmas with a psychologist, covered by BPJS' }}</h3>
+  <p class="psych-free-note">{{ 'Bawa kartu BPJS dan KTP Anda. Puskesmas kecamatan di Jakarta ini memiliki psikolog sendiri. Telepon dulu untuk jadwal.' if LANG == 'id' else 'Bring your BPJS card and KTP. These Jakarta Puskesmas Kecamatan have their own psychologist. Call ahead for the schedule.' }}</p>
+  {% for area, names in puskesmas_psych %}
+  <details class="psych-area"{% if loop.first %} open{% endif %}>
+    <summary>{{ area }} <span>{{ names|length }}</span></summary>
+    <div class="psych-pk">
+      {% for n in names %}
+      <a href="https://www.google.com/maps/search/?api=1&query={{ ('Puskesmas Kecamatan ' ~ n ~ ' ' ~ area)|urlencode }}" target="_blank" rel="noopener"><i class="ti ti-map-pin"></i>Puskesmas Kec. {{ n }}</a>
+      {% endfor %}
+    </div>
+  </details>
+  {% endfor %}
+  <p class="psych-free-src">{{ 'Sumber: Dinkes DKI, 2025. Cakupan BPJS dikonfirmasi ulang oleh Pemprov DKI, September 2026.' if LANG == 'id' else 'Source: Jakarta Health Office (Dinkes DKI), 2025. BPJS coverage reconfirmed by the Jakarta government, September 2026.' }}</p>
 </div>
 
 <!-- ── BOOKING MODAL ── -->
@@ -279,8 +304,14 @@ function openBookingModal(clinicId, clinicName) {
   // They already chose to book: skip the clinic/home question and show clinics
   window.addEventListener('DOMContentLoaded', () => {
     if (typeof chooseMode !== 'function') return;
+    if (want === 'check:mental_health') window.PSYCH_ONLY = true;
     chooseMode('clinic');
-    if (want.startsWith('check:')) {
+    if (want === 'check:mental_health') {
+      document.querySelector('.clinics-title').textContent = '{{ "Psikolog dan psikiater" if LANG == "id" else "Psychologists and psychiatrists" }}';
+      document.querySelector('.clinics-subtitle').textContent = '{{ "Rumah sakit dengan klinik psikologi dan psikiatri, serta pilihan gratis dengan BPJS di bawah." if LANG == "id" else "Hospitals with a psychology and psychiatry clinic, plus free options with BPJS below." }}';
+      document.getElementById('psychFree')?.classList.remove('hidden');
+      document.getElementById('vaccineFilter')?.closest('select, div')?.classList.add('hidden');
+    } else if (want.startsWith('check:')) {
       document.querySelector('.clinics-title').textContent = '{{ "Klinik dan lab terdekat" if LANG == "id" else "Clinics and labs near you" }}';
       document.querySelector('.clinics-subtitle').textContent = '{{ "Klinik ini bisa melakukan cek kesehatan Anda. Izinkan lokasi untuk mengurutkan dari yang terdekat." if LANG == "id" else "Clinics that can run your health check. Allow location access to sort by distance." }}';
     }
@@ -319,6 +350,9 @@ function chooseMode(mode) {
 
 function resetMode() {
   currentMode = null;
+  window.PSYCH_ONLY = false;
+  document.getElementById('psychFree')?.classList.add('hidden');
+  document.getElementById('vaccineFilter')?.classList.remove('hidden');
   document.getElementById('modeChooser').classList.remove('hidden');
   document.getElementById('clinicsFilters').classList.add('hidden');
   document.getElementById('geoStatus').classList.add('hidden');
@@ -334,7 +368,8 @@ function filterClinics() {
     const modeMatch = currentMode && (card.dataset.home === (currentMode === 'home' ? 'true' : 'false'));
     const nameMatch = !q || card.dataset.name.toLowerCase().includes(q);
     const vaxMatch  = !vax || (card.dataset.vaccines && card.dataset.vaccines.includes(vax));
-    card.style.display = (modeMatch && nameMatch && vaxMatch) ? '' : 'none';
+    const psychMatch = !window.PSYCH_ONLY || card.dataset.psych === 'true';
+    card.style.display = (modeMatch && nameMatch && vaxMatch && psychMatch) ? '' : 'none';
   });
 }
 

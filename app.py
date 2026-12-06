@@ -1006,7 +1006,7 @@ def pwa_manifest():
 def pwa_service_worker():
     """Served from root so its scope covers the whole app."""
     sw = """
-const CACHE = 'caremate-v14';
+const CACHE = 'caremate-v15';
 const CORE = ['/', '/offline', '/static/css/style.css', '/static/img/logo-icon.png', '/static/img/favicon-192.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE).catch(() => {})).then(() => self.skipWaiting()));
@@ -3108,6 +3108,8 @@ def clinics():
         clinics=all_clinics,
         vaccines=VACCINE_DATA["vaccines"],
         screenings=SCREENING_DATA["screenings"],
+        psych_clinics=PSYCH_CLINICS,
+        puskesmas_psych=PUSKESMAS_PSYCH,
         booking_confirmed=booking_confirmed,
         wa_book_url=wa_book_url
     )
@@ -3649,6 +3651,57 @@ def _parse_payload(res):
         "pregnant": res["pregnant"],
         "unmatched": res["unmatched"],
     }
+
+
+def _phq9_level(n):
+    return "minimal" if n <= 4 else "mild" if n <= 9 else "moderate" if n <= 14 else "moderately_severe" if n <= 19 else "severe"
+
+
+def _gad7_level(n):
+    return "minimal" if n <= 4 else "mild" if n <= 9 else "moderate" if n <= 14 else "severe"
+
+
+def _answers_ok(a, n):
+    return isinstance(a, list) and len(a) == n and all(
+        isinstance(v, int) and not isinstance(v, bool) and 0 <= v <= 3 for v in a)
+
+
+@app.route("/api/mind/full", methods=["POST"])
+@limiter.limit("20 per minute")
+def mind_full_api():
+    """PHQ-9 and GAD-7 follow-up after a positive PHQ-4. Scored only, never stored.
+    Cut-offs: Kroenke 2001 (PHQ-9) and Spitzer 2006 (GAD-7). Item 9 of PHQ-9 above 0 is a safety flag."""
+    data = request.get_json(silent=True) or {}
+    phq9, gad7 = data.get("phq9"), data.get("gad7")
+    if not _answers_ok(phq9, 9) or not _answers_ok(gad7, 7):
+        return jsonify({"error": "Answer every question with a number from 0 to 3"}), 400
+    p, g = sum(phq9), sum(gad7)
+    return jsonify({
+        "phq9": p, "phq9_level": _phq9_level(p),
+        "gad7": g, "gad7_level": _gad7_level(g),
+        "self_harm": phq9[8] > 0,
+        "see_soon": p >= 10 or g >= 10,
+        "psychiatrist": p >= 15 or g >= 15,
+    })
+
+
+# Hospitals in the directory with a psychology and psychiatry clinic (checked Dec 2026:
+# RSPI official specialty pages; Mayapada and MRCCC Siloam Semanggi via doctor listings)
+PSYCH_CLINICS = {
+    ("RS Pondok Indah", "Pondok Indah"),
+    ("Mayapada Hospital", "Jakarta Selatan"),
+    ("Siloam Hospitals", "Semanggi"),
+}
+
+# Puskesmas Kecamatan in Jakarta with an in-house psychologist, covered by BPJS
+# (Dinkes DKI list as reported by Haibunda and Popmama, 2025; BPJS coverage reconfirmed by Pemprov DKI, Sept 2026)
+PUSKESMAS_PSYCH = [
+    ("Jakarta Selatan", ["Tebet", "Setiabudi", "Mampang Prapatan", "Kebayoran Lama", "Kebayoran Baru", "Cilandak", "Pancoran"]),
+    ("Jakarta Pusat", ["Gambir", "Menteng", "Sawah Besar", "Senen", "Tanah Abang"]),
+    ("Jakarta Timur", ["Matraman", "Jatinegara", "Kramat Jati", "Pasar Rebo", "Duren Sawit", "Ciracas", "Cipayung", "Cakung", "Makasar"]),
+    ("Jakarta Barat", ["Taman Sari", "Tambora", "Palmerah", "Kembangan"]),
+    ("Jakarta Utara", ["Cilincing", "Kelapa Gading", "Koja"]),
+]
 
 
 @app.route("/api/conditions/parse", methods=["POST"])

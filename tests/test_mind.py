@@ -43,3 +43,33 @@ def test_severe_level(client):
 @pytest.mark.parametrize("bad", [[1, 2, 3], [0, 0, 0, 4], ["1", 0, 0, 0], [True, 0, 0, 0], "0000"])
 def test_invalid_answers_rejected(client, bad):
     assert _post(client, bad).status_code == 400
+
+
+def _full(client, phq9, gad7):
+    return client.post("/api/mind/full", json={"phq9": phq9, "gad7": gad7})
+
+
+def test_full_check_levels(client):
+    d = _full(client, [1] * 9 + [], [2] * 7).get_json()
+    assert d["phq9"] == 9 and d["phq9_level"] == "mild"
+    assert d["gad7"] == 14 and d["gad7_level"] == "moderate"
+    assert d["see_soon"] and not d["psychiatrist"]
+    assert d["self_harm"] is True  # item 9 answered 1
+
+
+def test_full_check_no_self_harm_and_severe(client):
+    d = _full(client, [3, 3, 3, 3, 3, 3, 3, 3, 0], [3] * 7).get_json()
+    assert d["self_harm"] is False
+    assert d["phq9"] == 24 and d["phq9_level"] == "severe"
+    assert d["gad7_level"] == "severe" and d["psychiatrist"]
+
+
+@pytest.mark.parametrize("phq9,gad7", [([0] * 8, [0] * 7), ([0] * 9, [0] * 6), ([0] * 8 + [4], [0] * 7), (None, [0] * 7)])
+def test_full_check_invalid(client, phq9, gad7):
+    assert _full(client, phq9, gad7).status_code == 400
+
+
+def test_clinics_psych_mode(client):
+    html = client.get("/clinics?book=check:mental_health").get_data(as_text=True)
+    assert 'id="psychFree"' in html and "Puskesmas Kec. Cilandak" in html
+    assert html.count('data-psych="true"') == 3

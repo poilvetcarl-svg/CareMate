@@ -508,6 +508,11 @@ function renderMind(mind) {
       </div>
       <p class="mind-msg">${msg}</p>
       ${support}
+      ${mind.positive ? `<div class="mind-full" id="mindFull">
+        <div><b>${T('Want a clearer picture before you book?', 'Ingin gambaran yang lebih jelas sebelum memesan?')}</b>
+        <span>${T('Take the full PHQ-9 and GAD-7 check: 12 more questions, about 2 minutes. Your answers are not saved.', 'Ikuti pemeriksaan lengkap PHQ-9 dan GAD-7: 12 pertanyaan lagi, sekitar 2 menit. Jawaban Anda tidak disimpan.')}</span></div>
+        <button type="button" class="mind-full-btn" onclick="startFullCheck()">${T('Take the full check', 'Ikuti pemeriksaan lengkap')}</button>
+      </div>` : ''}
       <div class="mind-sup-title">${T('What you can do this week', 'Yang bisa Anda lakukan minggu ini')}</div>
       <ul class="mind-tips">${tips.map(([h, d]) => `<li><b>${h}</b><span>${d}</span></li>`).join('')}</ul>
       <p class="mind-safety"><b>${T('If you are thinking about harming yourself', 'Jika Anda berpikir untuk menyakiti diri sendiri')}</b>, ${T('call 119 ext. 8 or go to the nearest IGD (emergency room) now.', 'telepon 119 ekst. 8 atau segera ke IGD terdekat.')}
@@ -517,6 +522,120 @@ function renderMind(mind) {
   // Right under the score card, before the vaccines, so it is seen
   const vax = document.querySelector('.vaccines-section:not(#screeningsSection):not(#mindSection)');
   if (vax) vax.insertAdjacentHTML('beforebegin', html);
+}
+
+// Full PHQ-9 + GAD-7 follow-up. The first two items of each are the PHQ-4 answers already given.
+const FULL_QS = {
+  phq: [
+    ['Trouble falling or staying asleep, or sleeping too much', 'Sulit tidur atau tetap tertidur, atau tidur terlalu banyak'],
+    ['Feeling tired or having little energy', 'Merasa lelah atau kurang bertenaga'],
+    ['Poor appetite or overeating', 'Nafsu makan berkurang atau makan berlebihan'],
+    ['Feeling bad about yourself, or that you are a failure or have let yourself or your family down', 'Merasa buruk tentang diri sendiri, merasa gagal, atau telah mengecewakan diri sendiri atau keluarga'],
+    ['Trouble concentrating on things, such as reading or watching television', 'Sulit berkonsentrasi, misalnya saat membaca atau menonton televisi'],
+    ['Moving or speaking so slowly that other people could have noticed, or the opposite: being so fidgety or restless that you move around a lot more than usual', 'Bergerak atau berbicara sangat lambat sehingga orang lain menyadarinya, atau sebaliknya: sangat gelisah sehingga lebih banyak bergerak dari biasanya'],
+    ['Thoughts that you would be better off dead, or of hurting yourself in some way', 'Pikiran bahwa lebih baik Anda mati, atau ingin melukai diri sendiri dengan cara apa pun'],
+  ],
+  gad: [
+    ['Worrying too much about different things', 'Terlalu mengkhawatirkan berbagai hal'],
+    ['Trouble relaxing', 'Sulit untuk bersantai'],
+    ['Being so restless that it is hard to sit still', 'Sangat gelisah sehingga sulit untuk duduk diam'],
+    ['Becoming easily annoyed or irritable', 'Mudah merasa kesal atau tersinggung'],
+    ['Feeling afraid as if something awful might happen', 'Merasa takut seolah-olah sesuatu yang buruk akan terjadi'],
+  ],
+};
+
+function startFullCheck() {
+  const box = document.getElementById('mindFull');
+  if (!box) return;
+  const isId = (document.documentElement.lang || 'en') === 'id';
+  const T = (en, id) => isId ? id : en;
+  const opts = [['Not at all', 'Tidak sama sekali'], ['Several days', 'Beberapa hari'], ['More than half the days', 'Lebih dari separuh waktu'], ['Nearly every day', 'Hampir setiap hari']];
+  let n = 0;
+  const q = (name, [en, id]) => `
+    <fieldset class="mind-q">
+      <legend><span class="mind-n">${++n}</span>${T(en, id)}</legend>
+      <div class="mind-opts">${opts.map(([oe, oi], v) => `<label class="mind-opt"><input type="radio" name="${name}" value="${v}" /><span>${T(oe, oi)}</span></label>`).join('')}</div>
+    </fieldset>`;
+  box.classList.add('open');
+  box.innerHTML = `
+    <div class="mind-full-head"><b>${T('Over the last 2 weeks, how often have you been bothered by:', 'Selama 2 minggu terakhir, seberapa sering Anda terganggu oleh:')}</b></div>
+    <div class="mind-qs">
+      ${FULL_QS.phq.map((it, i) => q('fphq' + i, it)).join('')}
+      ${FULL_QS.gad.map((it, i) => q('fgad' + i, it)).join('')}
+    </div>
+    <p class="mind-hint" id="fullHint" style="display:none">${T('Please answer every question.', 'Mohon jawab semua pertanyaan.')}</p>
+    <button type="button" class="mind-full-btn" onclick="submitFullCheck()">${T('See my result', 'Lihat hasil saya')}</button>`;
+  box.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+async function submitFullCheck() {
+  const pick = name => { const el = document.querySelector(`input[name="${name}"]:checked`); return el ? parseInt(el.value) : null; };
+  const extraP = FULL_QS.phq.map((_, i) => pick('fphq' + i));
+  const extraG = FULL_QS.gad.map((_, i) => pick('fgad' + i));
+  if ([...extraP, ...extraG].some(v => v === null)) { document.getElementById('fullHint').style.display = 'block'; return; }
+  const m = (assessmentData && assessmentData.mind_answers) || [0, 0, 0, 0];
+  const body = { phq9: [m[2], m[3], ...extraP], gad7: [m[0], m[1], ...extraG] };
+  try {
+    const res = await fetch('/api/mind/full', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    if (!res.ok) throw new Error('bad');
+    renderFullResult(await res.json());
+  } catch (e) {
+    document.getElementById('fullHint').textContent = 'Something went wrong. Please try again.';
+    document.getElementById('fullHint').style.display = 'block';
+  }
+}
+
+function renderFullResult(r) {
+  const box = document.getElementById('mindFull');
+  if (!box) return;
+  const isId = (document.documentElement.lang || 'en') === 'id';
+  const T = (en, id) => isId ? id : en;
+  const LV = {
+    minimal: T('Minimal', 'Minimal'), mild: T('Mild', 'Ringan'), moderate: T('Moderate', 'Sedang'),
+    moderately_severe: T('Moderately severe', 'Cukup berat'), severe: T('Severe', 'Berat'),
+  };
+  const cls = l => l === 'minimal' ? 'ok' : l === 'mild' ? 'mid' : 'hi';
+  const advice = r.psychiatrist
+    ? T('These scores are in the range where a psychiatrist should be involved, alongside a psychologist. Treatment, sometimes including medication, works well. Please book an appointment this week.',
+        'Skor ini berada pada rentang di mana psikiater sebaiknya dilibatkan, bersama psikolog. Pengobatan, terkadang termasuk obat, bekerja dengan baik. Mohon buat janji minggu ini.')
+    : r.see_soon
+    ? T('These scores suggest you would benefit from seeing a psychologist soon, ideally within the next two weeks. Bring this result with you.',
+        'Skor ini menunjukkan Anda akan terbantu dengan menemui psikolog segera, idealnya dalam dua minggu ke depan. Bawa hasil ini bersama Anda.')
+    : T('These scores are in the mild range. Talking to a psychologist can still help, and the tips below make a real difference. Take this check again in two weeks.',
+        'Skor ini berada pada rentang ringan. Berbicara dengan psikolog tetap dapat membantu, dan tips di bawah membuat perbedaan nyata. Ulangi pemeriksaan ini dalam dua minggu.');
+  box.classList.add('open');
+  box.innerHTML = `
+    <div class="mind-full-head"><b>${T('Your full check result', 'Hasil pemeriksaan lengkap Anda')}</b></div>
+    <div class="mind-grid two">
+      <div class="mind-cell"><div class="mind-lab">${T('Depression (PHQ-9)', 'Depresi (PHQ-9)')}</div><span class="mind-lvl ${cls(r.phq9_level)}">${LV[r.phq9_level]}</span><span class="mind-sc">${r.phq9}/27</span></div>
+      <div class="mind-cell"><div class="mind-lab">${T('Anxiety (GAD-7)', 'Kecemasan (GAD-7)')}</div><span class="mind-lvl ${cls(r.gad7_level)}">${LV[r.gad7_level]}</span><span class="mind-sc">${r.gad7}/21</span></div>
+    </div>
+    <p class="mind-msg">${advice}</p>
+    <a class="hc-book mind-book" href="/clinics?book=${encodeURIComponent('check:mental_health')}">${r.psychiatrist ? T('Find a psychiatrist or psychologist', 'Cari psikiater atau psikolog') : T('Find a psychologist', 'Cari psikolog')} →</a>`;
+  if (r.self_harm) showCrisis();
+}
+
+// Shown at the top of the mood card when someone reports thoughts of self-harm
+function showCrisis() {
+  document.getElementById('mindCrisis')?.remove();
+  const isId = (document.documentElement.lang || 'en') === 'id';
+  const T = (en, id) => isId ? id : en;
+  const body = document.querySelector('#mindSection .mind-body');
+  if (!body) return;
+  body.insertAdjacentHTML('afterbegin', `
+    <div class="mind-crisis" id="mindCrisis" role="alert">
+      <b>${T('Thank you for telling us. You deserve support right now.', 'Terima kasih sudah memberi tahu kami. Anda layak mendapat dukungan sekarang juga.')}</b>
+      <p>${T('You said you have had thoughts of being better off dead or of hurting yourself. These thoughts can pass, and help works. Please talk to someone today, and do not stay alone with this.',
+             'Anda mengatakan pernah berpikir lebih baik mati atau ingin melukai diri sendiri. Pikiran ini bisa berlalu, dan bantuan itu nyata. Mohon bicara dengan seseorang hari ini, dan jangan menanggungnya sendirian.')}</p>
+      <div class="mind-crisis-actions">
+        <a href="tel:119">${T('Call 119, ext. 8 (Healing119)', 'Telepon 119, ekst. 8 (Healing119)')}</a>
+        <a href="tel:08001500119">${T('JakCare 0800-1500-119 (Jakarta, free, 24h)', 'JakCare 0800-1500-119 (Jakarta, gratis, 24 jam)')}</a>
+        <a href="https://www.google.com/maps/search/IGD+terdekat" target="_blank" rel="noopener">${T('Nearest IGD (emergency room)', 'IGD terdekat')}</a>
+      </div>
+      <p class="mind-crisis-small">${T('If you are in danger right now, go to the nearest IGD or call 119. You can also tell a family member or friend and ask them to stay with you.',
+                                     'Jika Anda dalam bahaya sekarang, segera ke IGD terdekat atau telepon 119. Anda juga bisa memberi tahu keluarga atau teman dan meminta mereka menemani Anda.')}</p>
+    </div>`);
+  document.getElementById('mindCrisis').scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
 
 function toggleMoreScreenings(btn) {
