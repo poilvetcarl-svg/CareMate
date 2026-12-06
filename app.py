@@ -701,6 +701,10 @@ def calculate_risk_score(data):
         score += 3   # Outdated vaccination is an independent urgent risk factor
         factors.append({"factor": "No recent vaccinations", "points": 3, "icon": "💉"})
 
+    # "Not sure" adds no points (we can't score what we don't know) but is shown so the user confirms it
+    if data.get("conditions_unsure"):
+        factors.append({"factor": "Health conditions not confirmed", "points": 0, "icon": "❔"})
+
     # -- Clinical interaction bonuses --
     # Age 65+ with ANY chronic condition → immune senescence compounds vaccine-preventable risk
     high_risk_conditions = {"diabetes","heart_disease","lung_disease","cancer","hiv",
@@ -954,7 +958,7 @@ def pwa_manifest():
 def pwa_service_worker():
     """Served from root so its scope covers the whole app."""
     sw = """
-const CACHE = 'caremate-v6';
+const CACHE = 'caremate-v8';
 const CORE = ['/', '/offline', '/static/css/style.css', '/static/img/logo-icon.png', '/static/img/favicon-192.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE).catch(() => {})).then(() => self.skipWaiting()));
@@ -2556,10 +2560,10 @@ PET_XP = {
 ACTIVE_DAY_STEPS = 8000
 
 PET_STAGES = [
-    {"stage": 1, "name": "Sprout", "at": 0},
-    {"stage": 2, "name": "Bud", "at": 50},
-    {"stage": 3, "name": "Bloom", "at": 180},
-    {"stage": 4, "name": "Mythic", "at": 400},
+    {"stage": 1, "name": "Seed", "at": 0},
+    {"stage": 2, "name": "Steady", "at": 50},
+    {"stage": 3, "name": "Thriving", "at": 180},
+    {"stage": 4, "name": "Radiant", "at": 400},
 ]
 
 
@@ -2670,9 +2674,9 @@ def _badges(user_id, pet):
         {"icon": "ti-users",           "key": "family",      "earned": kids >= 1,
          "en": ("Family First", "Add a family member"), "id_t": ("Keluarga Utama", "Tambahkan anggota keluarga")},
         {"icon": "ti-seeding",         "key": "evolved",     "earned": pet["stage"] >= 2,
-         "en": ("Evolved", "Grow your companion to Bud"), "id_t": ("Berevolusi", "Kembangkan pendamping ke tahap Bud")},
+         "en": ("Evolved", "Grow your companion to Steady"), "id_t": ("Berevolusi", "Kembangkan pendamping ke tahap Steady")},
         {"icon": "ti-crown",           "key": "mythic",      "earned": pet["stage"] >= 4, "gold": True,
-         "en": ("Mythic", "Reach the final evolution"), "id_t": ("Mythic", "Capai evolusi tertinggi")},
+         "en": ("Radiant", "Reach the final stage"), "id_t": ("Radiant", "Capai tahap tertinggi")},
         {"icon": "ti-star",            "key": "supporter",   "earned": is_plus(user), "gold": True,
          "en": ("Founding Supporter", "CareMate+ member"), "id_t": ("Pendukung Awal", "Anggota CareMate+")},
     ]
@@ -3586,7 +3590,7 @@ def recommend():
 
             prompt = f"""You're a friendly doctor reviewing a patient's vaccination profile. Here's what you know about them:
 - Age: {data.get('age')} years old
-- Medical conditions: {conditions_text}
+- Medical conditions: {conditions_text}{" (they are not sure about other conditions: gently suggest confirming at their next MCU or GP visit)" if data.get("conditions_unsure") else ""}
 - Pregnancy: {data.get('pregnant', 'no')}
 - Travel plans: {travel_text}
 - Prevention Score: {risk['prevention_score']}/100 ({risk['prevention_label']})

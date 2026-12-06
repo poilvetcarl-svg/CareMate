@@ -1102,3 +1102,48 @@
 .skin-swatch.sw-mint  { background: radial-gradient(circle at 35% 30%, #B8F5D0, #2ED573 65%); }
 .skin-swatch.sw-ocean { background: radial-gradient(circle at 35% 30%, #A8D8FF, #3B82F6 65%); }
 .skin-swatch.on { border-color: var(--ink, #1A0A00); transform: scale(1.1); }
+
+
+/* ── Tomo, living-orb companion (design 7) ── */
+.mate-card { background: #fff; border: 1px solid var(--line, #E6E2DA); box-shadow: 0 1px 2px rgba(22,21,26,.04), 0 14px 36px -22px rgba(22,21,26,.2); }
+.mate-pet { width: 96px; }
+.mate-body { animation: mateFloat 5s ease-in-out infinite; }
+@keyframes mateFloat { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-3px) } }
+.mate-leaf { transform-origin: 65px 66px; animation: none; transition: opacity .4s; }
+.mate-leaf.wilt { transform: none; opacity: .35; }
+.mate-moon { animation: mateMoon 6s ease-in-out infinite; transform-origin: 65px 66px; }
+@keyframes mateMoon { 0%,100% { opacity: 1 } 50% { opacity: .45 } }
+.mate-title { font-weight: 600; letter-spacing: -.02em; }
+.mate-stage { font-weight: 600; color: #4A4852; background: #F1EFEA; border-radius: 7px; letter-spacing: 0; }
+.mate-streak { font-weight: 600; color: #147C75; background: rgba(26,156,147,.10); border-radius: 7px; }
+.mate-xp-top { font-weight: 500; }
+.mate-xp-top b { color: #16151A; font-weight: 600; }
+.mate-xp-track { height: 6px; background: #EEEBE5; }
+.mate-xp-track i { background: #1A9C93; }
+.mate-btn, .mate-save, .mate-cta-btn { background: #16151A; box-shadow: none; font-weight: 600; }
+.mate-btn:hover, .mate-cta-btn:hover { background: #2A2930; }
+.mate-quest { font-weight: 500; background: #fff; border-color: var(--line, #E6E2DA); border-radius: 9px; }
+.mate-quest b { color: #147C75; font-weight: 600; }
+.mate-quest i { color: #6B6873; }
+.mate-quest:hover { border-color: #1A9C93; }
+.mate-overlay { background: rgba(22,21,26,.45); }
+.mate-modal { border-radius: 22px; box-shadow: 0 30px 70px -24px rgba(22,21,26,.45); }
+.mate-speech { background: #F6F4EF; border-color: var(--line, #E6E2DA); font-weight: 500; }
+.mate-speech::after { border-bottom-color: #F6F4EF; }
+.mate-slider-label { font-weight: 600; }
+.mate-slider-val { color: #147C75; font-weight: 600; }
+.mate-slider { background: linear-gradient(90deg,#1A9C93,#1A9C93) 0/var(--fill,50%) no-repeat, #EEEBE5; }
+.mate-slider::-webkit-slider-thumb { border-color: #1A9C93; box-shadow: 0 2px 8px rgba(22,21,26,.18); }
+.mate-card.plus .mate-pet .mate-svg { filter: drop-shadow(0 0 10px rgba(94,205,190,.55)); }
+.mate-plus-badge { color: #4B4599; background: rgba(185,180,240,.35); border-radius: 7px; font-weight: 700; }
+/* skins recolour the orb material instead of hue-shifting a cartoon */
+.mate-pet.skin-gold, .mate-pet.skin-mint, .mate-pet.skin-ocean { filter: none; }
+.skin-gold .st-hi { stop-color: #FFF6EE; } .skin-gold .st-a { stop-color: #F5C2A6; } .skin-gold .st-b { stop-color: #E08A63; } .skin-gold .st-c { stop-color: #B8673F; }
+.skin-mint .st-hi { stop-color: #F4F3FF; } .skin-mint .st-a { stop-color: #CFCBF6; } .skin-mint .st-b { stop-color: #8F88DE; } .skin-mint .st-c { stop-color: #5E57B8; }
+.skin-mint .st-lav { stop-color: #5ECDBE; }
+.skin-ocean .st-hi { stop-color: #F2F1EE; } .skin-ocean .st-a { stop-color: #6B6873; } .skin-ocean .st-b { stop-color: #2A2930; } .skin-ocean .st-c { stop-color: #16151A; }
+.skin-swatch { background: radial-gradient(circle at 35% 30%, #E9FBF8, #1A9C93 70%); }
+.skin-swatch.sw-gold  { background: radial-gradient(circle at 35% 30%, #FFF6EE, #E08A63 70%); }
+.skin-swatch.sw-mint  { background: radial-gradient(circle at 35% 30%, #F4F3FF, #8F88DE 70%); }
+.skin-swatch.sw-ocean { background: radial-gradient(circle at 35% 30%, #F2F1EE, #2A2930 70%); }
+.skin-swatch.on { border-color: #16151A; }

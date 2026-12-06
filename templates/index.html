@@ -22,7 +22,7 @@
   <meta name="twitter:title" content="CareMate, Know What to Prevent Next" />
   <meta name="twitter:description" content="Your personal prevention plan in 60 seconds: vaccines, screenings and check-ups, with an AI assistant that explains everything." />
   <meta name="twitter:image" content="{{ url_for('static', filename='img/logo-full.png', _external=True) }}" />
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css', v='d7-6') }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css', v='d7-8') }}" />
   <link rel="stylesheet" href="{{ url_for('static', filename='css/home-orb.css', v='20261206c') }}" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -477,7 +477,15 @@
               <span class="condition-risk">{{ 'Risiko sedang' if LANG == 'id' else 'Moderate risk' }}</span>
             </div>
           </label>
-          <label class="condition-card none-card">
+          <label class="condition-card unsure-card">
+            <input type="checkbox" name="conditions" value="unsure" id="unsureCondition" />
+            <div class="condition-content">
+              <span class="condition-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.4a2.5 2.5 0 014.8.9c0 1.7-2.4 2.2-2.4 3.7"/><path d="M12 16.9v.1"/></svg></span>
+              <span class="condition-name">{{ 'Tidak yakin' if LANG == 'id' else 'Not sure' }}</span>
+              <span class="condition-risk">{{ 'Kami sarankan cek ke dokter' if LANG == 'id' else 'We will suggest a check-up' }}</span>
+            </div>
+          </label>
+          <label class="condition-card none-card wide">
             <input type="checkbox" name="conditions" value="none" id="noneCondition" />
             <div class="condition-content">
               <span class="condition-icon none-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
@@ -752,6 +760,6 @@ function scrollToAssessment() {
 }
 </script>
 
-<script src="{{ url_for('static', filename='js/main.js', v='d7-6') }}"></script>
+<script src="{{ url_for('static', filename='js/main.js', v='d7-8') }}"></script>
 </body>
 </html>

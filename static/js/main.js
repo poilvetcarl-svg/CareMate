@@ -93,19 +93,22 @@ function updateAge(val) {
   }
 }
 
-// ===== NONE CONDITION =====
+// ===== NONE / NOT SURE CONDITIONS =====
+// "None of the above" clears everything else. "Not sure" can sit alongside known conditions
+// (someone may know about diabetes but not the rest), but not alongside "None".
 function initNoneCondition() {
   const noneEl = document.getElementById('noneCondition');
+  const unsureEl = document.getElementById('unsureCondition');
   if (!noneEl) return;
   noneEl.addEventListener('change', () => {
     if (noneEl.checked) {
       document.querySelectorAll('input[name="conditions"]').forEach(cb => {
-        if (cb.value !== 'none') cb.checked = false;
+        if (cb !== noneEl) cb.checked = false;
       });
     }
   });
   document.querySelectorAll('input[name="conditions"]').forEach(cb => {
-    if (cb.value !== 'none') {
+    if (cb !== noneEl) {
       cb.addEventListener('change', () => {
         if (cb.checked && noneEl.checked) noneEl.checked = false;
       });
@@ -179,8 +182,9 @@ function collectFormData() {
   const patient_name = document.getElementById('patientNameInput')?.value.trim() || '';
 
   const conditions = [];
+  const conditions_unsure = !!document.getElementById('unsureCondition')?.checked;
   document.querySelectorAll('input[name="conditions"]:checked').forEach(cb => {
-    if (cb.value !== 'none') conditions.push(cb.value);
+    if (cb.value !== 'none' && cb.value !== 'unsure') conditions.push(cb.value);
   });
 
   const travelRegions = [];
@@ -196,7 +200,7 @@ function collectFormData() {
   const heightEl = document.getElementById('heightInput'), weightEl = document.getElementById('weightInput');
   const height_cm = heightEl && heightEl.value ? parseFloat(heightEl.value) : null;
   const weight_kg = weightEl && weightEl.value ? parseFloat(weightEl.value) : null;
-  return { age: parseInt(age), sex, pregnant, vaccinated_recently: vaccinated, conditions, travel_regions: travelRegions, patient_name, height_cm, weight_kg };
+  return { age: parseInt(age), sex, pregnant, vaccinated_recently: vaccinated, conditions, travel_regions: travelRegions, patient_name, height_cm, weight_kg, conditions_unsure };
 }
 
 // ===== SUBMIT ASSESSMENT =====
@@ -596,7 +600,7 @@ function renderRiskScore(risk, result) {
   set('riskBadge', T[tone]);
 
   // Which factors can change, and how many score points removing them would add (same math as app.py)
-  const improvable = [/vaccin/i, /overdue/i, /smoking/i, /obesity/i, /travel/i];
+  const improvable = [/vaccin/i, /overdue/i, /smoking/i, /obesity/i, /travel/i, /not confirmed/i];
   const factors = (risk.factors || []).map(f => ({ ...f, act: improvable.some(re => re.test(f.factor)) }));
   const raw = factors.reduce((a, f) => a + (f.points || 0), 0);
   const rawFixed = factors.filter(f => !f.act).reduce((a, f) => a + (f.points || 0), 0);
@@ -637,7 +641,7 @@ function renderRiskScore(risk, result) {
   if (tbody) {
     const rows = [...factors].sort((a, b) => (b.act - a.act) || (b.points - a.points));
     tbody.innerHTML = rows.map(f => {
-      const lvl = f.points >= 4 ? 3 : f.points >= 2 ? 2 : 1;
+      const lvl = f.points >= 4 ? 3 : f.points >= 2 ? 2 : f.points >= 1 ? 1 : 0;
       const bars = [1, 2, 3].map(i => `<i class="${i <= lvl ? 'on' : ''}"></i>`).join('');
       const chip = f.act
         ? `<span class="ps-chip act">${isId ? 'Bisa ditingkatkan' : 'Can improve'}</span>`

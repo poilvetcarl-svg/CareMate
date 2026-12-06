@@ -1,59 +1,67 @@
 <svg class="mate-svg" viewBox="0 0 130 130" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
   <defs>
-    <radialGradient id="mateBody" cx="40%" cy="36%" r="72%">
-      <stop offset="0" stop-color="#FFC4A8"/><stop offset="60%" stop-color="#FF6B6B"/><stop offset="100%" stop-color="#E55555"/>
+    <!-- Tomo: a small living orb, same material as the homepage hero -->
+    <radialGradient id="mateBody" cx="36%" cy="30%" r="78%">
+      <stop class="st-hi" offset="0" stop-color="#E9FBF8"/>
+      <stop class="st-a" offset="38%" stop-color="#6FD3C6"/>
+      <stop class="st-b" offset="78%" stop-color="#1A9C93"/>
+      <stop class="st-c" offset="100%" stop-color="#147C75"/>
     </radialGradient>
-    <linearGradient id="mateLeaf" x1="0" y1="1" x2="0" y2="0">
-      <stop offset="0" stop-color="#2ED573"/><stop offset="1" stop-color="#63E6BE"/>
-    </linearGradient>
+    <radialGradient id="mateLav" cx="78%" cy="82%" r="60%">
+      <stop class="st-lav" offset="0" stop-color="#B9B4F0" stop-opacity=".95"/>
+      <stop class="st-lav" offset="1" stop-color="#B9B4F0" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="matePeach" cx="20%" cy="76%" r="52%">
+      <stop class="st-peach" offset="0" stop-color="#F2A07B" stop-opacity=".85"/>
+      <stop class="st-peach" offset="1" stop-color="#F2A07B" stop-opacity="0"/>
+    </radialGradient>
     <radialGradient id="mateAura" cx="50%" cy="50%" r="50%">
-      <stop offset="0" stop-color="#FFD93D" stop-opacity="0.45"/><stop offset="1" stop-color="#FFD93D" stop-opacity="0"/>
+      <stop offset="0" stop-color="#5ECDBE" stop-opacity=".40"/>
+      <stop offset=".6" stop-color="#B9B4F0" stop-opacity=".18"/>
+      <stop offset="1" stop-color="#B9B4F0" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="mateShadow" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#16151A" stop-opacity=".18"/>
+      <stop offset="1" stop-color="#16151A" stop-opacity="0"/>
     </radialGradient>
   </defs>
-  <!-- stage 4: mythic golden aura behind everything -->
-  <circle class="mate-s4" cx="65" cy="72" r="52" fill="url(#mateAura)" style="display:none"/>
-  <!-- sprout leaf (grows with streak, wilts when low) -->
+
+  <!-- stage 4: soft halo behind everything -->
+  <circle class="mate-s4" cx="65" cy="66" r="58" fill="url(#mateAura)" style="display:none"/>
+  <ellipse cx="65" cy="112" rx="26" ry="4.5" fill="url(#mateShadow)"/>
+
+  <!-- orbit rings: grow with each stage, dim when the day is hard -->
   <g class="mate-leaf">
-    <path d="M65 56 L65 40" stroke="#2ED573" stroke-width="3" stroke-linecap="round"/>
-    <path d="M65 48 C56 46 52 39 53 34 C61 35 66 42 65 48Z" fill="url(#mateLeaf)"/>
-    <path d="M65 45 C74 43 78 37 77 32 C69 33 64 40 65 45Z" fill="url(#mateLeaf)" opacity=".92"/>
-    <!-- stage 2: second leaf pair + closed bud at the stem tip -->
+    <ellipse cx="65" cy="66" rx="47" ry="13" transform="rotate(-16 65 66)" fill="none" stroke="#16151A" stroke-opacity=".14" stroke-width="1.2"/>
     <g class="mate-s2" style="display:none">
-      <path d="M65 52 C59 51 56 47 56.5 44 C61.5 45 65 48 65 52Z" fill="url(#mateLeaf)" opacity=".85"/>
-      <path d="M65 50 C71 49 74 45 73.5 42 C68.5 43 65 46 65 50Z" fill="url(#mateLeaf)" opacity=".8"/>
-      <ellipse cx="65" cy="38" rx="4.5" ry="6" fill="#FF8E9E"/>
-      <path d="M65 32.5 C63 34.5 63 38 65 40 C67 38 67 34.5 65 32.5Z" fill="#FF6B8A"/>
+      <ellipse cx="65" cy="66" rx="54" ry="20" transform="rotate(24 65 66)" fill="none" stroke="#1A9C93" stroke-opacity=".28" stroke-width="1.2" stroke-dasharray="2 4"/>
     </g>
-    <!-- stage 3: open flower bloom at the stem tip -->
+  </g>
+
+  <!-- the orb -->
+  <g class="mate-body" style="transform-origin:65px 66px">
+    <circle class="mate-orb" cx="65" cy="66" r="31" fill="url(#mateBody)"/>
+    <circle cx="65" cy="66" r="31" fill="url(#mateLav)"/>
+    <circle cx="65" cy="66" r="31" fill="url(#matePeach)"/>
+    <ellipse cx="54" cy="53" rx="10" ry="6.5" transform="rotate(-28 54 53)" fill="#fff" opacity=".55"/>
+    <circle cx="49" cy="49" r="2.2" fill="#fff" opacity=".9"/>
+    <circle cx="65" cy="66" r="30.4" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="1.2"/>
+  </g>
+
+  <!-- front half of the orbit, drawn over the orb -->
+  <g class="mate-leaf">
+    <path d="M19.8 79 A47 13 -16 0 0 110.2 53" transform="rotate(0)" fill="none" stroke="#16151A" stroke-opacity=".22" stroke-width="1.4" stroke-linecap="round"/>
+    <circle class="mate-moon" cx="104" cy="57" r="3.4" fill="#16151A"/>
+    <!-- stage 3: two satellites in the brand accents -->
     <g class="mate-s3" style="display:none">
-      <g fill="#FF8E9E">
-        <ellipse cx="65" cy="29" rx="4.2" ry="6.4"/>
-        <ellipse cx="72.5" cy="34" rx="4.2" ry="6.4" transform="rotate(72 72.5 34)"/>
-        <ellipse cx="69.8" cy="42.6" rx="4.2" ry="6.4" transform="rotate(144 69.8 42.6)"/>
-        <ellipse cx="60.2" cy="42.6" rx="4.2" ry="6.4" transform="rotate(216 60.2 42.6)"/>
-        <ellipse cx="57.5" cy="34" rx="4.2" ry="6.4" transform="rotate(288 57.5 34)"/>
-      </g>
-      <circle cx="65" cy="36.5" r="4.6" fill="#FFD93D"/>
+      <circle cx="28" cy="40" r="3.6" fill="#F2A07B"/>
+      <circle cx="102" cy="96" r="3" fill="#B9B4F0"/>
     </g>
   </g>
-  <!-- stage 4: sparkles + tiny crown -->
-  <g class="mate-s4" style="display:none">
-    <path d="M28 52 l2.6 5.2 5.2 2.6 -5.2 2.6 -2.6 5.2 -2.6 -5.2 -5.2 -2.6 5.2 -2.6Z" fill="#FFD93D"/>
-    <path d="M100 40 l2 4 4 2 -4 2 -2 4 -2 -4 -4 -2 4 -2Z" fill="#FFD93D" opacity=".9"/>
-    <path d="M103 92 l1.6 3.2 3.2 1.6 -3.2 1.6 -1.6 3.2 -1.6 -3.2 -3.2 -1.6 3.2 -1.6Z" fill="#FFD93D" opacity=".75"/>
-    <path d="M80 55 L82 61 L88 59 L85.5 64 L91 66.5 L84.5 67.5 L85 73 L80.5 69 L76 73 L76.5 67.5 L70 66.5 L75.5 64 L73 59 L79 61 Z"
-          fill="#FFD93D" stroke="#F5B700" stroke-width="0.8" transform="rotate(14 80 63)"/>
-  </g>
-  <!-- body + face -->
-  <g class="mate-body" style="transform-origin:65px 78px">
-    <circle class="mate-orb" cx="65" cy="78" r="28" fill="url(#mateBody)"/>
-    <ellipse cx="56" cy="70" rx="8" ry="5" fill="#fff" opacity=".4"/>
-    <circle class="mate-cheek" cx="52" cy="80" r="4.5" fill="#fff" opacity="0"/>
-    <circle class="mate-cheek" cx="78" cy="80" r="4.5" fill="#fff" opacity="0"/>
-    <g class="mate-eyes" style="transform-origin:65px 76px">
-      <circle class="mate-pupil" cx="58" cy="76" r="3.6" fill="#1A0A00"/>
-      <circle class="mate-pupil" cx="72" cy="76" r="3.6" fill="#1A0A00"/>
-    </g>
-    <path class="mate-mouth" d="M58 85 Q65 91 72 85" fill="none" stroke="#1A0A00" stroke-width="3" stroke-linecap="round"/>
+
+  <!-- stage 4: fine sparkle points -->
+  <g class="mate-s4" style="display:none" fill="#1A9C93">
+    <path d="M100 24 l1.4 3.6 3.6 1.4 -3.6 1.4 -1.4 3.6 -1.4 -3.6 -3.6 -1.4 3.6 -1.4Z" opacity=".8"/>
+    <path d="M24 96 l1.1 2.8 2.8 1.1 -2.8 1.1 -1.1 2.8 -1.1 -2.8 -2.8 -1.1 2.8 -1.1Z" opacity=".55"/>
   </g>
 </svg>
