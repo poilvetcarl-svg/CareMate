@@ -6,9 +6,9 @@
   <link rel="icon" type="image/png" href="/static/img/favicon-64.png" />
   <title>{{ 'Laporan Kesehatan Pribadi' if LANG == 'id' else 'Personal Health Report' }} · CareMate</title>
   <style>
-    :root{--coral:#1A9C93;--ink:#16151A;--muted:#6B6873;--border:#E6E2DA}
+    :root{--coral:#FF6B6B;--ink:#1A0A00;--muted:#8a7a6e;--border:#F0E4DD}
     *{margin:0;box-sizing:border-box;font-family:'Helvetica Neue',Arial,sans-serif}
-    body{background:#F1EEE8;color:var(--ink);padding:36px 20px}
+    body{background:#F7F1EC;color:var(--ink);padding:36px 20px}
     .page{max-width:800px;margin:0 auto;background:#fff;border-radius:18px;padding:44px 48px;box-shadow:0 20px 50px -25px rgba(0,0,0,.25)}
     .head{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:3px solid var(--coral);padding-bottom:16px;margin-bottom:22px}
     .logo{font-size:22px;font-weight:900}.logo span{color:var(--coral)}
@@ -25,15 +25,15 @@
     th{font-size:10px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
     .trend{display:flex;align-items:flex-end;gap:8px;height:90px;padding:8px 2px 0}
     .tb{flex:1;max-width:52px;display:flex;flex-direction:column;align-items:center;gap:4px}
-    .tb i{display:block;width:100%;border-radius:5px 5px 0 0;background:linear-gradient(180deg,var(--coral),#F2A07B)}
+    .tb i{display:block;width:100%;border-radius:5px 5px 0 0;background:linear-gradient(180deg,var(--coral),#FF8E53)}
     .tb span{font-size:9.5px;color:var(--muted)}
     .tb b{font-size:11px}
     .flag{font-size:10px;font-weight:800;padding:2px 8px;border-radius:12px}
     .flag.high{background:rgba(229,72,77,.12);color:#E5484D}.flag.low{background:rgba(2,132,199,.12);color:#0284c7}
-    .prep{background:#F6F4EF;border:1px solid rgba(26,156,147,.25);border-radius:12px;padding:14px 16px}
+    .prep{background:#FFF6F0;border:1px solid rgba(255,107,107,.25);border-radius:12px;padding:14px 16px}
     .prep li{font-size:12.5px;line-height:1.7;margin-left:16px;color:#5b4636}
     .note{font-size:10.5px;color:var(--muted);margin-top:20px;border-top:1px solid var(--border);padding-top:12px;line-height:1.6}
-    .print-btn{position:fixed;top:18px;right:18px;background:var(--coral);color:#fff;border:none;border-radius:12px;padding:11px 20px;font-size:13.5px;font-weight:800;cursor:pointer;box-shadow:0 10px 24px rgba(26,156,147,.4)}
+    .print-btn{position:fixed;top:18px;right:18px;background:var(--coral);color:#fff;border:none;border-radius:12px;padding:11px 20px;font-size:13.5px;font-weight:800;cursor:pointer;box-shadow:0 10px 24px rgba(255,107,107,.4)}
     @media print{body{background:#fff;padding:0}.page{box-shadow:none;padding:14px}.print-btn{display:none}}
   </style>
 </head>

@@ -5,16 +5,16 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <link rel="icon" type="image/png" href="/static/img/favicon-64.png" />
   <title>{{ 'Gabung' if LANG == 'id' else 'Join' }} {{ company.name }} · CareMate</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css', v='d7-4') }}" />
-  <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
   <link href="https://cdnjs.cloudflare.com/ajax/libs/tabler-icons/3.35.0/tabler-icons-outline.min.css" rel="stylesheet" />
   <style>
-    body{background:linear-gradient(135deg,#F6F4EF,#E9E5DC);min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}
-    .join-box{background:#fff;border-radius:24px;padding:38px 34px;max-width:440px;width:100%;text-align:center;box-shadow:0 30px 70px -25px rgba(22,21,26,0.35)}
-    .join-ic{width:64px;height:64px;border-radius:18px;background:linear-gradient(135deg,var(--coral),#F2A07B);color:#fff;display:flex;align-items:center;justify-content:center;font-size:30px;margin:0 auto 18px;box-shadow:0 12px 26px rgba(26,156,147,0.4)}
+    body{background:linear-gradient(135deg,#fff6f2,#ffe9e1);min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}
+    .join-box{background:#fff;border-radius:24px;padding:38px 34px;max-width:440px;width:100%;text-align:center;box-shadow:0 30px 70px -25px rgba(193,58,29,0.35)}
+    .join-ic{width:64px;height:64px;border-radius:18px;background:linear-gradient(135deg,var(--coral),#FF8E53);color:#fff;display:flex;align-items:center;justify-content:center;font-size:30px;margin:0 auto 18px;box-shadow:0 12px 26px rgba(255,107,107,0.4)}
     h1{font-size:22px;font-weight:900;color:var(--text-primary);margin-bottom:8px}
     .sub{font-size:14px;color:var(--text-muted);line-height:1.6;margin-bottom:24px}
-    select{width:100%;border:1.5px solid rgba(26,156,147,0.25);border-radius:13px;padding:13px 15px;font-size:15px;font-family:inherit;margin-bottom:16px;color:var(--text-primary)}
+    select{width:100%;border:1.5px solid rgba(255,107,107,0.25);border-radius:13px;padding:13px 15px;font-size:15px;font-family:inherit;margin-bottom:16px;color:var(--text-primary)}
     .join-note{font-size:11.5px;color:var(--text-muted);margin-top:14px;line-height:1.5}
   </style>
 </head>

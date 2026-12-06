@@ -8,7 +8,6 @@ import os
 import secrets
 import json
 import math
-import re
 import base64
 import requests as http_req
 import hmac
@@ -395,13 +394,6 @@ def _doctor_greeting(doctor, lang_override=None):
         f"I'm happy to help you with any questions about vaccinations today. "
         f"What would you like to discuss?"
     )
-
-def _no_em_dash(text):
-    """The AI is told never to use em-dashes but sometimes does; strip them before they reach a page."""
-    if not text:
-        return text
-    return re.sub(r"\s*\u2014\s*", ", ", text)
-
 
 with open("data/vaccines.json") as f:
     VACCINE_DATA = json.load(f)
@@ -933,8 +925,8 @@ def pwa_manifest():
         "scope": "/",
         "display": "standalone",
         "orientation": "portrait",
-        "background_color": "#F6F4EF",
-        "theme_color": "#F6F4EF",
+        "background_color": "#FFF6F2",
+        "theme_color": "#FF6B6B",
         "lang": "en",
         "categories": ["health", "medical", "lifestyle"],
         "icons": [
@@ -950,7 +942,7 @@ def pwa_manifest():
 def pwa_service_worker():
     """Served from root so its scope covers the whole app."""
     sw = """
-const CACHE = 'caremate-v4';
+const CACHE = 'caremate-v2';
 const CORE = ['/', '/offline', '/static/css/style.css', '/static/img/logo-icon.png', '/static/img/favicon-192.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE).catch(() => {})).then(() => self.skipWaiting()));
@@ -2974,7 +2966,7 @@ def _summarize_consultation(transcript, doctor_name=""):
                 max_tokens=240,
                 temperature=0.5,
             )
-            out = _no_em_dash((resp.choices[0].message.content or "").strip())
+            out = (resp.choices[0].message.content or "").strip()
             if out:
                 return out
         except Exception as e:
@@ -3597,7 +3589,7 @@ Write a personal, warm 3-4 sentence message directly to this patient, like a doc
                 max_tokens=300,
                 temperature=0.85
             )
-            ai_summary = _no_em_dash(response.choices[0].message.content) or fallback_summary
+            ai_summary = response.choices[0].message.content or fallback_summary
         except Exception:
             logger.warning("AI summary generation failed, using fallback", exc_info=True)
             ai_summary = fallback_summary
@@ -3683,7 +3675,7 @@ You also know vaccines inside out: Influenza, COVID-19, Tdap/Td, MMR, Varicella,
             max_tokens=350,
             temperature=0.82
         )
-        reply = _no_em_dash(response.choices[0].message.content)
+        reply = response.choices[0].message.content
     except Exception as e:
         reply = f"I encountered an error: {str(e)}. Please try again."
 
@@ -3777,7 +3769,7 @@ You speak {'Indonesian and English naturally' if 'Bahasa Indonesia' in doctor['l
             for chunk in stream:
                 delta = chunk.choices[0].delta.content
                 if delta:
-                    yield delta.replace("\u2014", ",")
+                    yield delta
         except Exception as e:
             yield f"I apologize, there was a connection issue: {str(e)}"
 

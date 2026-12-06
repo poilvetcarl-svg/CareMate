@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>My Health Records, CareMate</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css', v='d7-4') }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
   <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}" />
   <link href="https://cdnjs.cloudflare.com/ajax/libs/tabler-icons/3.35.0/tabler-icons-outline.min.css" rel="stylesheet" />
   {% include "_pwa_head.html" %}
@@ -91,7 +91,7 @@
     <div>
       {% for rec in vaccination_records %}
       <div style="display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--border)">
-        <span style="width:30px;height:30px;border-radius:9px;background:rgba(26,156,147,0.12);color:var(--coral);display:flex;align-items:center;justify-content:center;flex-shrink:0"><i class="ti ti-vaccine"></i></span>
+        <span style="width:30px;height:30px;border-radius:9px;background:rgba(255,107,107,0.12);color:var(--coral);display:flex;align-items:center;justify-content:center;flex-shrink:0"><i class="ti ti-vaccine"></i></span>
         <div style="flex:1">
           <div style="font-size:13.5px;font-weight:700">{{ rec.vaccine_name }}</div>
           <div style="font-size:11px;color:var(--text-muted)">Dose {{ rec.dose_number }} · {{ rec.date_given.strftime('%d %b %Y') }}{% if rec.clinic_name %} · {{ rec.clinic_name }}{% endif %}</div>

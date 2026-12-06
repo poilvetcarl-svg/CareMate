@@ -6,20 +6,20 @@
   <link rel="icon" type="image/png" href="/static/img/favicon-64.png" />
   <title>{{ 'Untuk Klinik & Lab' if LANG == 'id' else 'For Clinics & Labs' }} · CareMate</title>
   <meta name="description" content="{{ 'Dapatkan pasien baru dari CareMate: rujukan terukur untuk vaksinasi, skrining, dan tes lab.' if LANG == 'id' else 'Get new patients from CareMate: measurable referrals for vaccinations, screenings and lab tests.' }}" />
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css', v='d7-4') }}" />
-  <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
   <link href="https://cdnjs.cloudflare.com/ajax/libs/tabler-icons/3.35.0/tabler-icons-outline.min.css" rel="stylesheet" />
   <style>
     .pt{max-width:960px;margin:0 auto;padding:110px 24px 60px}
     .pt h1{font-size:34px;font-weight:900;color:var(--text-primary);letter-spacing:-.02em;line-height:1.2}
     .pt .lead{font-size:15.5px;color:var(--text-secondary);line-height:1.7;margin:14px 0 30px;max-width:640px}
     .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:34px}
-    .pcard{background:#fff;border:1px solid rgba(26,156,147,.16);border-radius:16px;padding:20px}
+    .pcard{background:#fff;border:1px solid rgba(255,107,107,.16);border-radius:16px;padding:20px}
     .pcard i{font-size:26px;color:var(--coral)}
     .pcard h3{font-size:15px;font-weight:800;color:var(--text-primary);margin:10px 0 6px}
     .pcard p{font-size:12.5px;color:var(--text-muted);line-height:1.6}
-    .offer{background:linear-gradient(135deg,#EFECE5,#E9E5DC);border:1.5px solid rgba(26,156,147,.3);border-radius:18px;padding:24px 26px;margin-bottom:34px}
-    .form-card{background:#fff;border-radius:20px;padding:26px;box-shadow:0 24px 60px -24px rgba(22,21,26,.3);max-width:640px}
+    .offer{background:linear-gradient(135deg,#FFF3EC,#FFE9E1);border:1.5px solid rgba(255,107,107,.3);border-radius:18px;padding:24px 26px;margin-bottom:34px}
+    .form-card{background:#fff;border-radius:20px;padding:26px;box-shadow:0 24px 60px -24px rgba(193,58,29,.3);max-width:640px}
     .form-card input,.form-card select,.form-card textarea{width:100%;border:1.5px solid var(--border);border-radius:11px;padding:12px 14px;font-size:14px;font-family:inherit;margin-bottom:12px}
     .flash-success,.flash-error{border-radius:12px;padding:12px 16px;margin-bottom:16px;font-size:13.5px;font-weight:700}
     .flash-success{background:rgba(46,213,115,.12);color:#1b9e54}
