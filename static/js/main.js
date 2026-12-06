@@ -298,46 +298,46 @@ function drawScoreCard(score) {
   const x = c.getContext('2d');
 
   const bg = x.createLinearGradient(0, 0, 1080, 1080);
-  bg.addColorStop(0, '#FF6B6B'); bg.addColorStop(1, '#FF8E53');
+  bg.addColorStop(0, '#1A9C93'); bg.addColorStop(1, '#F2A07B');
   x.fillStyle = bg; x.fillRect(0, 0, 1080, 1080);
 
   // inner card
-  x.fillStyle = '#FFF8F4';
+  x.fillStyle = '#F6F4EF';
   x.beginPath(); x.roundRect(70, 70, 940, 940, 48); x.fill();
 
-  x.font = '900 64px "DM Sans", Arial, sans-serif';
+  x.font = '900 64px "Inter Tight", Arial, sans-serif';
   const wc = x.measureText('Care').width, wm = x.measureText('Mate').width;
   const sx = 540 - (wc + wm) / 2;
   x.textAlign = 'left';
-  x.fillStyle = '#1A0A00'; x.fillText('Care', sx, 195);
-  x.fillStyle = '#FF6B6B'; x.fillText('Mate', sx + wc, 195);
+  x.fillStyle = '#16151A'; x.fillText('Care', sx, 195);
+  x.fillStyle = '#1A9C93'; x.fillText('Mate', sx + wc, 195);
   x.textAlign = 'center';
 
-  x.fillStyle = '#8a7a6e';
-  x.font = '700 40px "DM Sans", Arial, sans-serif';
+  x.fillStyle = '#6B6873';
+  x.font = '700 40px "Inter Tight", Arial, sans-serif';
   x.fillText(S.myScore, 540, 300);
 
   // score ring
   const cx = 540, cy = 560, r = 190;
   x.lineWidth = 42; x.lineCap = 'round';
-  x.strokeStyle = 'rgba(255,107,107,0.15)';
+  x.strokeStyle = 'rgba(26,156,147,0.15)';
   x.beginPath(); x.arc(cx, cy, r, 0, Math.PI * 2); x.stroke();
-  const ringColor = score >= 70 ? '#2ED573' : (score >= 45 ? '#FF8E53' : '#E5484D');
+  const ringColor = score >= 70 ? '#2ED573' : (score >= 45 ? '#F2A07B' : '#E5484D');
   x.strokeStyle = ringColor;
   x.beginPath(); x.arc(cx, cy, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(score, 100) / 100); x.stroke();
 
-  x.fillStyle = '#1A0A00';
-  x.font = '900 190px "DM Sans", Arial, sans-serif';
+  x.fillStyle = '#16151A';
+  x.font = '900 190px "Inter Tight", Arial, sans-serif';
   x.fillText(String(score), cx, cy + 55);
-  x.fillStyle = '#8a7a6e';
-  x.font = '700 44px "DM Sans", Arial, sans-serif';
+  x.fillStyle = '#6B6873';
+  x.font = '700 44px "Inter Tight", Arial, sans-serif';
   x.fillText('/100', cx, cy + 125);
 
-  x.fillStyle = '#1A0A00';
-  x.font = '800 52px "DM Sans", Arial, sans-serif';
+  x.fillStyle = '#16151A';
+  x.font = '800 52px "Inter Tight", Arial, sans-serif';
   x.fillText(S.tagline, 540, 870);
-  x.fillStyle = '#FF6B6B';
-  x.font = '700 36px "DM Sans", Arial, sans-serif';
+  x.fillStyle = '#1A9C93';
+  x.font = '700 36px "Inter Tight", Arial, sans-serif';
   x.fillText(S.cta, 540, 935);
   return c;
 }
@@ -363,15 +363,15 @@ function renderShareCard(result) {
 
   const el = document.createElement('div');
   el.id = 'shareCardSection';
-  el.style.cssText = 'margin:32px 0;background:#fff;border:1px solid rgba(255,107,107,0.2);border-radius:20px;padding:26px;text-align:center';
+  el.style.cssText = 'margin:32px 0;background:#fff;border:1px solid rgba(26,156,147,0.2);border-radius:20px;padding:26px;text-align:center';
   el.innerHTML = `
     <h3 style="font-size:19px;font-weight:800;color:#1e293b;margin:0 0 4px">${S.title}</h3>
     <p style="font-size:13.5px;color:#64748b;margin:0 0 18px">${S.sub}</p>
-    <div id="shareCardPreview" style="max-width:290px;margin:0 auto 18px;border-radius:16px;overflow:hidden;box-shadow:0 16px 40px -16px rgba(193,58,29,.45)"></div>
+    <div id="shareCardPreview" style="max-width:290px;margin:0 auto 18px;border-radius:16px;overflow:hidden;box-shadow:0 16px 40px -16px rgba(22,21,26,.45)"></div>
     <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
       <a href="${wa}" target="_blank" rel="noopener" id="shareWaBtn" style="display:inline-flex;align-items:center;gap:8px;background:#25D366;color:#fff;font-weight:800;font-size:14px;padding:12px 22px;border-radius:12px;text-decoration:none"><i class="ti ti-brand-whatsapp"></i> ${S.waBtn}</a>
-      <button id="shareImgBtn" style="display:none;align-items:center;gap:8px;background:#FF6B6B;color:#fff;font-weight:800;font-size:14px;padding:12px 22px;border-radius:12px;border:none;cursor:pointer"><i class="ti ti-share"></i> ${S.imgBtn}</button>
-      <button id="shareDlBtn" style="display:inline-flex;align-items:center;gap:8px;background:#fff;color:#FF6B6B;border:1.5px solid #FF6B6B;font-weight:800;font-size:14px;padding:12px 22px;border-radius:12px;cursor:pointer"><i class="ti ti-download"></i> ${S.dlBtn}</button>
+      <button id="shareImgBtn" style="display:none;align-items:center;gap:8px;background:#1A9C93;color:#fff;font-weight:800;font-size:14px;padding:12px 22px;border-radius:12px;border:none;cursor:pointer"><i class="ti ti-share"></i> ${S.imgBtn}</button>
+      <button id="shareDlBtn" style="display:inline-flex;align-items:center;gap:8px;background:#fff;color:#1A9C93;border:1.5px solid #1A9C93;font-weight:800;font-size:14px;padding:12px 22px;border-radius:12px;cursor:pointer"><i class="ti ti-download"></i> ${S.dlBtn}</button>
     </div>`;
   anchor.insertAdjacentElement('afterend', el);
 
@@ -419,7 +419,7 @@ const SCREENING_ICON = {
   kidney_function: 'kidney', tb_screen: 'lungs', aaa_screen: 'pulse',
 };
 function coralSvg(shape) {
-  return `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#FF6B6B" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${ICON_SVG[shape] || ICON_SVG.shield}</svg>`;
+  return `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#1A9C93" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${ICON_SVG[shape] || ICON_SVG.shield}</svg>`;
 }
 function screeningIcon(key) { return coralSvg(SCREENING_ICON[key] || 'pulse'); }
 
@@ -430,12 +430,12 @@ function renderBMI(bmi) {
   if (!anchorEl) return;
   const div = document.createElement('div');
   div.id = 'bmiCard';
-  div.style.cssText = 'background:#fff;border:1.5px solid rgba(255,107,107,0.18);border-radius:16px;padding:16px 20px;margin:14px 0;display:flex;align-items:center;gap:14px;flex-wrap:wrap';
+  div.style.cssText = 'background:#fff;border:1.5px solid rgba(26,156,147,0.18);border-radius:16px;padding:16px 20px;margin:14px 0;display:flex;align-items:center;gap:14px;flex-wrap:wrap';
   div.innerHTML = '<div style="font-size:26px;font-weight:900;color:' + bmi.color + '">' + bmi.value + '</div>' +
     '<div style="flex:1;min-width:200px"><div style="font-size:14px;font-weight:800">BMI · <span style="color:' + bmi.color + '">' + bmi.category + '</span></div>' +
-    '<div style="font-size:12px;color:#8a6a4e;margin-top:2px">' +
+    '<div style="font-size:12px;color:#6B6873;margin-top:2px">' +
     (bmi.elevated ? 'Asian-population cutoffs. See the weight guide for what actually works.' : 'Asian-population cutoffs. Keep it up!') +
-    ' <a href="/weight" style="color:#FF6B6B;font-weight:700">Weight & BMI guide →</a></div></div>';
+    ' <a href="/weight" style="color:#1A9C93;font-weight:700">Weight & BMI guide →</a></div></div>';
   anchorEl.parentNode.insertBefore(div, anchorEl);
 }
 
@@ -448,20 +448,20 @@ function renderScreenings(screenings) {
   const rest = screenings.slice(3);
 
   const row = (s, highlight) => `
-    <div style="display:flex;align-items:flex-start;gap:12px;padding:${highlight ? '14px 16px' : '11px 16px'};border-bottom:1px solid rgba(255,107,107,0.1);background:white">
-      <div style="width:36px;height:36px;border-radius:10px;background:#FFF8F5;border:1px solid rgba(255,107,107,0.12);display:flex;align-items:center;justify-content:center;flex-shrink:0">${screeningIcon(s.key)}</div>
+    <div style="display:flex;align-items:flex-start;gap:12px;padding:${highlight ? '14px 16px' : '11px 16px'};border-bottom:1px solid rgba(26,156,147,0.1);background:white">
+      <div style="width:36px;height:36px;border-radius:10px;background:#F6F4EF;border:1px solid rgba(26,156,147,0.12);display:flex;align-items:center;justify-content:center;flex-shrink:0">${screeningIcon(s.key)}</div>
       <div style="flex:1;min-width:0">
         <div style="display:flex;align-items:baseline;gap:8px;flex-wrap:wrap">
-          <span style="font-size:14px;font-weight:700;color:#1A0A00">${s.name}</span>
-          <span style="font-size:11px;color:#A07850">${s.frequency}</span>
+          <span style="font-size:14px;font-weight:700;color:#16151A">${s.name}</span>
+          <span style="font-size:11px;color:#6B6873">${s.frequency}</span>
         </div>
-        <div style="font-size:12px;color:#6B4423;line-height:1.5;margin-top:2px">${s.why}</div>
+        <div style="font-size:12px;color:#4A4852;line-height:1.5;margin-top:2px">${s.why}</div>
       </div>
     </div>`;
 
   const restHtml = rest.length ? `
     <div id="moreScreenings" style="display:none">${rest.map(s => row(s, false)).join('')}</div>
-    <button onclick="toggleMoreScreenings(this)" style="width:100%;padding:12px;background:#FFF8F5;border:none;border-top:1px solid rgba(255,107,107,0.1);font-size:13px;font-weight:700;color:var(--coral-dark,#E55555);cursor:pointer;font-family:inherit">
+    <button onclick="toggleMoreScreenings(this)" style="width:100%;padding:12px;background:#F6F4EF;border:none;border-top:1px solid rgba(26,156,147,0.1);font-size:13px;font-weight:700;color:var(--coral-dark,#147C75);cursor:pointer;font-family:inherit">
       Show ${rest.length} more checks ▾
     </button>` : '';
 
@@ -471,8 +471,8 @@ function renderScreenings(screenings) {
       Health Checks for Your Age
       <span class="vaccines-count">${screenings.length}</span>
     </h3>
-    <p style="font-size:13px;color:#6B4423;margin:-12px 0 16px">Start with these ${top.length}, they matter most for your profile.</p>
-    <div style="border:1px solid rgba(255,107,107,0.12);border-radius:14px;overflow:hidden">
+    <p style="font-size:13px;color:#4A4852;margin:-12px 0 16px">Start with these ${top.length}, they matter most for your profile.</p>
+    <div style="border:1px solid rgba(26,156,147,0.12);border-radius:14px;overflow:hidden">
       ${top.map(s => row(s, true)).join('')}
       ${restHtml}
     </div>
@@ -500,8 +500,8 @@ function renderDoctorOffer(result) {
   const html = `
   <div id="doctorOfferSection" style="
     margin: 32px 0;
-    background: linear-gradient(135deg, rgba(124,58,237,0.08), rgba(59,130,246,0.05));
-    border: 1px solid rgba(124,58,237,0.2);
+    background: linear-gradient(135deg, rgba(94,87,184,0.08), rgba(59,130,246,0.05));
+    border: 1px solid rgba(94,87,184,0.2);
     border-radius: 20px;
     padding: 28px;
   ">
@@ -532,19 +532,19 @@ function renderOfferDoctorCard(id, name, specialty, gender) {
     : 'https://cdn.replica.tavus.io/20310/f5d5455f_normalized.mp4';
   return `
     <div style="
-      background:#fff;border:1px solid rgba(124,58,237,0.15);border-radius:16px;
+      background:#fff;border:1px solid rgba(94,87,184,0.15);border-radius:16px;
       padding:16px;display:flex;flex-direction:column;gap:12px;
-      box-shadow:0 2px 12px rgba(124,58,237,0.06);
+      box-shadow:0 2px 12px rgba(94,87,184,0.06);
     ">
       <div style="display:flex;align-items:center;gap:12px">
-        <div style="width:56px;height:56px;border-radius:50%;overflow:hidden;flex-shrink:0;border:2px solid rgba(124,58,237,0.2)">
+        <div style="width:56px;height:56px;border-radius:50%;overflow:hidden;flex-shrink:0;border:2px solid rgba(94,87,184,0.2)">
           <video autoplay muted loop playsinline style="width:100%;height:100%;object-fit:cover;object-position:top">
             <source src="${videoUrl}" type="video/mp4">
           </video>
         </div>
         <div>
           <div style="font-size:14px;font-weight:700;color:#1e293b">${name}</div>
-          <div style="font-size:11px;color:#7c3aed;font-weight:600;margin-top:2px">${specialty}</div>
+          <div style="font-size:11px;color:#5E57B8;font-weight:600;margin-top:2px">${specialty}</div>
           <div style="display:flex;align-items:center;gap:4px;margin-top:4px">
             <span style="width:7px;height:7px;border-radius:50%;background:#10b981;display:inline-block"></span>
             <span style="font-size:11px;color:#10b981;font-weight:600">Available Now</span>
@@ -552,7 +552,7 @@ function renderOfferDoctorCard(id, name, specialty, gender) {
         </div>
       </div>
       <a href="/consultation/${id}" onclick="saveContextAndGo(event,${id})"
-         style="display:block;background:linear-gradient(135deg,#7c3aed,#3b82f6);color:#fff;
+         style="display:block;background:linear-gradient(135deg,#5E57B8,#1A9C93);color:#fff;
                 text-align:center;padding:10px 14px;border-radius:10px;text-decoration:none;
                 font-size:13px;font-weight:700;transition:opacity .2s"
          onmouseover="this.style.opacity='.88'" onmouseout="this.style.opacity='1'">
@@ -820,8 +820,8 @@ function showVaccineModal(vaccine) {
       </div>
     </div>
     <p style="font-size:15px;color:var(--text-secondary);line-height:1.7;margin-bottom:16px">${vaccine.description}</p>
-    <div style="background:rgba(124,58,237,0.1);border:1px solid rgba(124,58,237,0.2);border-radius:12px;padding:14px;margin-bottom:16px">
-      <div style="font-size:12px;font-weight:700;color:#a78bfa;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:6px"><i class="ti ti-calendar" style="color:var(--accent)"></i> Schedule</div>
+    <div style="background:rgba(94,87,184,0.1);border:1px solid rgba(94,87,184,0.2);border-radius:12px;padding:14px;margin-bottom:16px">
+      <div style="font-size:12px;font-weight:700;color:#B9B4F0;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:6px"><i class="ti ti-calendar" style="color:var(--accent)"></i> Schedule</div>
       <div style="font-size:14px">${vaccine.schedule}</div>
     </div>
     <div style="margin-bottom:16px">

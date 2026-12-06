@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>My Dashboard, CareMate</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css', v='d7-4') }}" />
   <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}" />
   <link href="https://cdnjs.cloudflare.com/ajax/libs/tabler-icons/3.35.0/tabler-icons-outline.min.css" rel="stylesheet" />
   {% include "_pwa_head.html" %}
@@ -49,8 +49,8 @@
            title="{{ 'Ubah foto profil' if LANG == 'id' else 'Change profile photo' }}"
            style="width:58px;height:58px;border-radius:50%;flex-shrink:0;cursor:pointer;position:relative;
                   display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:900;color:#fff;
-                  border:2.5px solid #fff;box-shadow:0 6px 18px rgba(193,58,29,.25);
-                  background:{{ 'url(' + current_user.avatar + ') center/cover' if current_user.avatar else 'linear-gradient(135deg,#FF6B6B,#FF8E53)' }}">
+                  border:2.5px solid #fff;box-shadow:0 6px 18px rgba(22,21,26,.25);
+                  background:{{ 'url(' + current_user.avatar + ') center/cover' if current_user.avatar else 'linear-gradient(135deg,#1A9C93,#F2A07B)' }}">
         {{ '' if current_user.avatar else (current_user.name[0].upper() if current_user.name else 'U') }}
         <span style="position:absolute;bottom:-3px;right:-3px;width:20px;height:20px;border-radius:50%;background:#fff;
                      display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,.18)">
@@ -86,28 +86,28 @@
   <!-- Stat cards -->
   <div class="dash-stats">
     <div class="dash-stat-card">
-      <div class="dash-stat-icon" style="background:rgba(255,107,107,0.1);color:var(--coral)"><i class="ti ti-vaccine"></i></div>
+      <div class="dash-stat-icon" style="background:rgba(26,156,147,0.1);color:var(--coral)"><i class="ti ti-vaccine"></i></div>
       <div>
         <div class="dash-stat-value">{{ vaccination_records|length }}</div>
         <div class="dash-stat-label">{{ t('dash.stat.vax') }}</div>
       </div>
     </div>
     <div class="dash-stat-card">
-      <div class="dash-stat-icon" style="background:rgba(255,107,107,0.1);color:var(--coral)"><i class="ti ti-bell"></i></div>
+      <div class="dash-stat-icon" style="background:rgba(26,156,147,0.1);color:var(--coral)"><i class="ti ti-bell"></i></div>
       <div>
         <div class="dash-stat-value">{{ pending_reminders|length }}</div>
         <div class="dash-stat-label">{{ t('dash.stat.rem') }}</div>
       </div>
     </div>
     <div class="dash-stat-card">
-      <div class="dash-stat-icon" style="background:rgba(255,107,107,0.1);color:var(--coral)"><i class="ti ti-clipboard-heart"></i></div>
+      <div class="dash-stat-icon" style="background:rgba(26,156,147,0.1);color:var(--coral)"><i class="ti ti-clipboard-heart"></i></div>
       <div>
         <div class="dash-stat-value">{{ assessments|length }}</div>
         <div class="dash-stat-label">{{ t('dash.stat.assess') }}</div>
       </div>
     </div>
     <div class="dash-stat-card">
-      <div class="dash-stat-icon" style="background:rgba(255,107,107,0.1);color:var(--coral)"><i class="ti ti-map-pin"></i></div>
+      <div class="dash-stat-icon" style="background:rgba(26,156,147,0.1);color:var(--coral)"><i class="ti ti-map-pin"></i></div>
       <div>
         <div class="dash-stat-value">{{ bookings|length }}</div>
         <div class="dash-stat-label">{{ t('dash.stat.book') }}</div>
@@ -234,7 +234,7 @@
           {% for b in badges %}
           <div title="{{ (b.id_t[1] if LANG == 'id' else b.en[1]) }}"
                style="width:96px;text-align:center;padding:10px 6px;border-radius:13px;border:1px solid var(--border);
-                      {{ 'background:#FFF6F0' if b.earned else 'background:var(--bg-secondary);opacity:.55' }}">
+                      {{ 'background:#F6F4EF' if b.earned else 'background:var(--bg-secondary);opacity:.55' }}">
             <i class="ti {{ b.icon }}" style="font-size:20px;color:{{ '#B8860B' if b.get('gold') else 'var(--coral)' }};{{ '' if b.earned else 'filter:grayscale(1);opacity:.6' }}"></i>
             <div style="font-size:9.5px;font-weight:800;color:var(--text-primary);margin-top:5px;line-height:1.25">{{ b.id_t[0] if LANG == 'id' else b.en[0] }}</div>
             <div style="font-size:8.5px;color:var(--text-muted);margin-top:3px;line-height:1.3">{{ '✓ ' if b.earned else '' }}{{ b.id_t[1] if LANG == 'id' else b.en[1] }}</div>
@@ -245,7 +245,7 @@
 
       <!-- INVITE FRIENDS -->
       <div class="dash-card" style="margin-bottom:20px;display:flex;align-items:center;gap:16px;flex-wrap:wrap">
-        <div style="width:44px;height:44px;border-radius:13px;background:rgba(255,107,107,0.1);display:flex;align-items:center;justify-content:center;flex-shrink:0"><i class="ti ti-gift" style="color:var(--coral);font-size:22px"></i></div>
+        <div style="width:44px;height:44px;border-radius:13px;background:rgba(26,156,147,0.1);display:flex;align-items:center;justify-content:center;flex-shrink:0"><i class="ti ti-gift" style="color:var(--coral);font-size:22px"></i></div>
         <div style="flex:1;min-width:220px">
           <div style="font-size:14.5px;font-weight:800;color:var(--text-primary)">{{ 'Ajak teman, dapat +100 XP' if LANG == 'id' else 'Invite a friend, earn +100 XP' }}</div>
           <div style="font-size:12px;color:var(--text-muted);margin-top:2px">{{ 'Saat teman Anda menyelesaikan penilaian pertamanya, pendamping Anda tumbuh.' if LANG == 'id' else 'When your friend completes their first assessment, your companion grows.' }}</div>
@@ -287,7 +287,7 @@
               {% set wmax = weights|map(attribute='weight_kg')|max %}
               {% set wmin = weights|map(attribute='weight_kg')|min %}
               {% for w in weights|reverse %}
-              <div title="{{ w.day.strftime('%d %b') }}: {{ w.weight_kg }} kg" style="flex:1;max-width:26px;border-radius:4px 4px 0 0;background:linear-gradient(180deg,var(--coral),#FF8E53);height:{{ (12 + ((w.weight_kg - wmin) / (wmax - wmin) * 40))|int if wmax != wmin else 30 }}px"></div>
+              <div title="{{ w.day.strftime('%d %b') }}: {{ w.weight_kg }} kg" style="flex:1;max-width:26px;border-radius:4px 4px 0 0;background:linear-gradient(180deg,var(--coral),#F2A07B);height:{{ (12 + ((w.weight_kg - wmin) / (wmax - wmin) * 40))|int if wmax != wmin else 30 }}px"></div>
               {% endfor %}
             </div>
             <div style="font-size:10px;color:var(--text-muted);margin-top:3px;text-align:center">{{ 'Tren 10 hari terakhir' if LANG == 'id' else 'Last 10 entries' }}</div>
@@ -308,7 +308,7 @@
 
       <!-- NOTIFICATIONS PROMPT -->
       <div class="dash-card" id="pushCard" style="margin-bottom:20px;display:none;align-items:center;gap:16px;flex-wrap:wrap">
-        <div style="width:44px;height:44px;border-radius:13px;background:rgba(255,107,107,0.1);display:flex;align-items:center;justify-content:center;flex-shrink:0"><i class="ti ti-bell-ringing" style="color:var(--coral);font-size:22px"></i></div>
+        <div style="width:44px;height:44px;border-radius:13px;background:rgba(26,156,147,0.1);display:flex;align-items:center;justify-content:center;flex-shrink:0"><i class="ti ti-bell-ringing" style="color:var(--coral);font-size:22px"></i></div>
         <div style="flex:1;min-width:220px">
           <div style="font-size:14.5px;font-weight:800;color:var(--text-primary)">{{ 'Aktifkan pengingat' if LANG == 'id' else 'Turn on reminders' }}</div>
           <div style="font-size:12px;color:var(--text-muted);margin-top:2px">{{ 'Notifikasi streak dan jadwal vaksinasi, langsung di perangkat Anda.' if LANG == 'id' else 'Streak and vaccination notifications, right on your device.' }}</div>
@@ -353,9 +353,9 @@
 
         <div class="wear2-chips">
           <div class="wear2-chip">
-            <div class="wear2-chip-top"><i class="ti ti-heartbeat" style="color:#FF6B6B"></i><span class="wear2-chip-lbl">Resting HR</span></div>
+            <div class="wear2-chip-top"><i class="ti ti-heartbeat" style="color:#1A9C93"></i><span class="wear2-chip-lbl">Resting HR</span></div>
             <div class="wear2-chip-val">{{ wearable.resting_hr }}<span>bpm</span></div>
-            <div class="wear2-bar"><i style="width:{{ (wearable.fills.hr*100)|int }}%;background:#FF6B6B"></i></div>
+            <div class="wear2-bar"><i style="width:{{ (wearable.fills.hr*100)|int }}%;background:#1A9C93"></i></div>
           </div>
           <div class="wear2-chip">
             <div class="wear2-chip-top"><i class="ti ti-moon" style="color:#6366f1"></i><span class="wear2-chip-lbl">Sleep</span></div>
@@ -379,7 +379,7 @@
         <div class="wear2-empty-glow"></div>
         <div class="wear2-empty-ic"><i class="ti ti-device-watch"></i></div>
         <div class="wear2-empty-title">Connect a wearable</div>
-        <div class="wear2-empty-sub">Sync sleep, heart rate, steps and HRV. Tomo will use your recovery to reflect how your body is really doing. <b style="color:#9a7a5e">This is a demo and shows sample data.</b></div>
+        <div class="wear2-empty-sub">Sync sleep, heart rate, steps and HRV. Tomo will use your recovery to reflect how your body is really doing. <b style="color:#6B6873">This is a demo and shows sample data.</b></div>
         <div class="wear2-connect-row">
           <button class="wear2-connect" onclick="connectWatch('Apple Watch')"><i class="ti ti-brand-apple"></i> Apple Watch</button>
           <button class="wear2-connect" onclick="connectWatch('Fitbit Sense')"><i class="ti ti-activity"></i> Fitbit</button>
@@ -438,7 +438,7 @@
 
           <!-- progress bar -->
           <div style="height:6px;background:var(--bg-secondary);border-radius:3px;overflow:hidden;margin-bottom:12px">
-            <div style="height:100%;width:{{ (f.schedule.done_count / f.schedule.total * 100)|int }}%;background:linear-gradient(90deg,#FF6B6B,#FF8E53)"></div>
+            <div style="height:100%;width:{{ (f.schedule.done_count / f.schedule.total * 100)|int }}%;background:linear-gradient(90deg,#1A9C93,#F2A07B)"></div>
           </div>
 
           {% for d in f.schedule.next_up %}
@@ -516,7 +516,7 @@
         {% if lab_results %}
 
         <!-- Talk to Doctor CTA, always visible when lab results exist -->
-        <div style="margin-bottom:14px;padding:14px;border-radius:12px;background:linear-gradient(135deg,#fff1f0,#fff7f6);border:1.5px solid var(--coral);display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+        <div style="margin-bottom:14px;padding:14px;border-radius:12px;background:linear-gradient(135deg,#EFECE5,#F6F4EF);border:1.5px solid var(--coral);display:flex;align-items:center;gap:12px;flex-wrap:wrap">
           <div style="flex:1;min-width:160px">
             <div style="font-size:13.5px;font-weight:700;color:var(--text-primary)">Ask your AI Assistant</div>
             <div style="font-size:12px;color:var(--text-muted);margin-top:2px">Discuss your results live, flagged values, next tests & vaccines explained in a video conversation. Never a diagnosis.</div>
@@ -640,7 +640,7 @@
           {% for c in consultations %}
           <div style="border-bottom:1px solid var(--border);padding:12px 0">
             <div style="display:flex;align-items:center;gap:10px;margin-bottom:5px">
-              <span style="width:30px;height:30px;border-radius:9px;background:rgba(255,107,107,0.12);color:var(--coral);display:flex;align-items:center;justify-content:center;flex-shrink:0"><i class="ti ti-video"></i></span>
+              <span style="width:30px;height:30px;border-radius:9px;background:rgba(26,156,147,0.12);color:var(--coral);display:flex;align-items:center;justify-content:center;flex-shrink:0"><i class="ti ti-video"></i></span>
               <div style="flex:1;min-width:0">
                 <div style="font-size:13.5px;font-weight:700;color:var(--text-primary)">{{ c.doctor_name or 'AI Assistant' }}</div>
                 <div style="font-size:11px;color:var(--text-muted)">{{ c.doctor_specialty }}{% if c.doctor_specialty %} · {% endif %}{{ c.created_at.strftime('%d %b %Y, %H:%M') }}</div>
@@ -707,7 +707,7 @@
         <div style="display:flex;flex-direction:column;gap:10px;padding-top:4px">
           {% for it in plan90 %}
           <a href="{{ it.href }}" style="display:flex;align-items:center;gap:12px;text-decoration:none;background:var(--bg-secondary);border:1px solid var(--border);border-radius:12px;padding:11px 14px">
-            <div style="width:36px;height:36px;border-radius:10px;background:rgba(255,107,107,.1);display:flex;align-items:center;justify-content:center;flex-shrink:0"><i class="ti {{ it.icon }}" style="color:var(--coral);font-size:18px"></i></div>
+            <div style="width:36px;height:36px;border-radius:10px;background:rgba(26,156,147,.1);display:flex;align-items:center;justify-content:center;flex-shrink:0"><i class="ti {{ it.icon }}" style="color:var(--coral);font-size:18px"></i></div>
             <div style="flex:1;min-width:0">
               <span style="font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--coral)">{{ it.when_id if LANG == 'id' else it.when_en }}</span>
               <div style="font-size:13px;color:var(--text-primary);font-weight:600;line-height:1.45">{{ it.text_id if LANG == 'id' else it.text_en }}</div>
@@ -1118,7 +1118,7 @@ async function disconnectWatch(){
   let saved    = { body: parseInt(card.dataset.body)||null, mind: parseInt(card.dataset.mind)||null };
 
   const MOUTH = {1:'M57 89 Q65 82 73 89', 2:'M58 88 Q65 84 72 88', 3:'M58 87 H72', 4:'M58 85 Q65 91 72 85', 5:'M56 84 Q65 94 74 84'};
-  const ORB   = {1:'#d9b8a4', 2:'#FF8E76', 3:'#FF6B6B', 4:'url(#mateBody)', 5:'url(#mateBody)'};
+  const ORB   = {1:'#d9b8a4', 2:'#FF8E76', 3:'#1A9C93', 4:'url(#mateBody)', 5:'url(#mateBody)'};
 
   // morph a pet SVG to an expression level 1..5
   function setFace(root, level){

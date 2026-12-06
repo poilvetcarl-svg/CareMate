@@ -1,5 +1,5 @@
 <link rel="manifest" href="/manifest.webmanifest" />
-<meta name="theme-color" content="#FF6B6B" />
+<meta name="theme-color" content="#F6F4EF" />
 <meta name="mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -17,7 +17,7 @@
     var b = document.createElement('button');
     b.id = 'cm-install'; b.type = 'button'; b.textContent = 'Install app';
     b.setAttribute('aria-label', 'Install the CareMate app');
-    b.style.cssText = 'position:fixed;right:16px;bottom:16px;z-index:9999;background:linear-gradient(135deg,#FF6B6B,#FF8E53);color:#fff;border:none;border-radius:24px;padding:12px 20px;font:700 14px/1 "DM Sans",sans-serif;box-shadow:0 10px 26px rgba(255,107,107,.45);cursor:pointer';
+    b.style.cssText = 'position:fixed;right:16px;bottom:16px;z-index:9999;background:linear-gradient(135deg,#1A9C93,#F2A07B);color:#fff;border:none;border-radius:24px;padding:12px 20px;font:700 14px/1 "Inter Tight",sans-serif;box-shadow:0 10px 26px rgba(26,156,147,.45);cursor:pointer';
     b.onclick = function(){ b.remove(); if (deferred) { deferred.prompt(); deferred = null; } };
     document.body.appendChild(b);
   });

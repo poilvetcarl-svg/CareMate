@@ -22,14 +22,15 @@
   <meta name="twitter:title" content="CareMate, Know What to Prevent Next" />
   <meta name="twitter:description" content="Your personal prevention plan in 60 seconds: vaccines, screenings and check-ups, with an AI assistant that explains everything." />
   <meta name="twitter:image" content="{{ url_for('static', filename='img/logo-full.png', _external=True) }}" />
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css', v='d7-4') }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/home-orb.css', v='20261206c') }}" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&family=Inter+Tight:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link href="https://cdnjs.cloudflare.com/ajax/libs/tabler-icons/3.35.0/tabler-icons-outline.min.css" rel="stylesheet" />
   {% include "_pwa_head.html" %}
 </head>
-<body>
+<body class="home-orb">
 <a href="#main" class="skip-link">Skip to main content</a>
 
 <!-- ===== NAVBAR ===== -->
@@ -57,317 +58,192 @@
 </nav>
 
 <main id="main">
-<!-- ===== HERO ===== -->
-<section class="hero">
-  <div class="hero-bg" aria-hidden="true">
-    <div class="blob blob-1"></div>
-    <div class="blob blob-2"></div>
-    <div class="blob blob-3"></div>
-  </div>
+{% macro L(en, id) %}{{ id if LANG == 'id' else en }}{% endmacro %}
+<div class="lo">
 
-  <!-- LEFT: Text -->
-  <div class="hero-text">
-    <div class="hero-badge" style="display:inline-flex;align-items:center;gap:7px;background:rgba(255,107,107,0.1);color:var(--coral);font-weight:700;font-size:13px;padding:7px 15px;border-radius:20px;margin-bottom:18px">
-      <i class="ti ti-map-pin"></i> {{ t('hero.badge') }}
-    </div>
-    <h1 class="hero-title">
-      {{ t('hero.title.1') }}<br/>
-      <span class="gradient-text">{{ t('hero.title.2') }}</span><br/>
-      {{ t('hero.title.3') }}
-    </h1>
-    <p class="hero-subtitle">
-      {{ t('hero.subtitle') }}
-    </p>
-    <div class="hero-actions">
-      <button class="btn-primary" onclick="scrollToAssessment()">
-        {{ t('hero.cta') }} <span class="btn-arrow">→</span>
-      </button>
-      <a href="/teleconsultation" class="btn-secondary">
-        {{ t('hero.cta2') }}
-      </a>
-    </div>
-    <div class="hero-stats">
-      <div class="stat">
-        <div class="stat-value"><span class="stat-num" data-count="100">0</span><span class="stat-suffix">%</span></div>
-        <span class="stat-label">{{ t('hero.stat.free') }}</span>
-      </div>
-      <div class="stat-divider"></div>
-      <div class="stat">
-        <div class="stat-value"><span class="stat-num" data-count="60">0</span><span class="stat-suffix">s</span></div>
-        <span class="stat-label">{{ t('hero.stat.time') }}</span>
-      </div>
-      <div class="stat-divider"></div>
-      <div class="stat">
-        <div class="stat-value"><span class="stat-num" data-count="24">0</span><span class="stat-suffix">/7</span></div>
-        <span class="stat-label">{{ t('hero.stat.ai') }}</span>
+<!-- ===== HERO: living orb ===== -->
+<section class="lo-hero">
+  <div class="lo-orb-css" aria-hidden="true"></div>
+  <canvas id="loOrb" class="lo-canvas" aria-hidden="true"></canvas>
+  <div class="lo-wrap lo-hero-inner">
+    <p class="lo-eyebrow lo-fade">{{ t('hero.badge') }}</p>
+    {% if LANG == 'id' %}
+    <h1 class="lo-h1 lo-fade">Kesehatan Anda,<br/>selangkah di depan.</h1>
+    {% else %}
+    <h1 class="lo-h1 lo-fade">Your health,<br/>one step ahead.</h1>
+    {% endif %}
+    <div class="lo-hero-row lo-fade">
+      <p class="lo-lead">{{ L('Know which vaccines, screenings and check-ups you need next. Built on Kemenkes, PAPDI and IDAI guidelines, in 60 seconds.', 'Ketahui vaksinasi, skrining, dan cek kesehatan yang Anda butuhkan berikutnya. Berdasarkan pedoman Kemenkes, PAPDI, dan IDAI, dalam 60 detik.') }}</p>
+      <div class="lo-ctas">
+        <button type="button" class="lo-btn lo-btn-ink" onclick="scrollToAssessment()">{{ t('hero.cta') }}</button>
+        <a href="/teleconsultation" class="lo-btn lo-btn-glass lo-glass">{{ t('hero.cta2') }}</a>
       </div>
     </div>
   </div>
-
-  <!-- RIGHT: Dashboard mockup (no float cards) -->
-  <div class="hero-visual">
-    <div class="tc-card" aria-label="Live teleconsultation with your prevention score on screen">
-      <div class="tc-vid"></div>
-      <span class="tc-live">LIVE</span>
-      <div class="tc-score">
-        <div class="tc-ring">
-          <svg viewBox="0 0 60 60"><circle class="tc-ring-bg" cx="30" cy="30" r="25"/><circle class="tc-ring-fill" cx="30" cy="30" r="25"/></svg>
-          <b>78</b>
-        </div>
-        <div class="tc-sx"><b>Prevention</b><small>Good</small></div>
-      </div>
-      <div class="tc-share">
-        <div class="tc-sh"><i class="ti ti-share"></i>Shared with your doctor</div>
-        <div class="tc-ln"><span>HbA1c · 9.0%</span><span class="tc-t red">HIGH</span></div>
-        <div class="tc-ln"><span>Flu &amp; Pneumococcal</span><span class="tc-t amb">DUE</span></div>
-      </div>
-      <div class="tc-nm"><b>CareMate AI Assistant</b><span>Prevention guidance · Always available</span></div>
-      <a href="/teleconsultation" class="tc-bar"><i class="ti ti-video"></i>Ask the AI Assistant</a>
-    </div>
-  </div>
-
-</section>
-
-<!-- ===== TRUST BAR ===== -->
-<section class="trust-section">
-  <p class="trust-label">{{ t('trust.label') }}</p>
-  <div class="trust-logos">
-    <a href="https://www.cdc.gov" target="_blank" rel="noopener" class="trust-logo">CDC</a>
-    <a href="https://www.who.int" target="_blank" rel="noopener" class="trust-logo">WHO</a>
-    <a href="https://www.kemkes.go.id" target="_blank" rel="noopener" class="trust-logo">Kemenkes RI</a>
-    <a href="https://www.papdi.or.id" target="_blank" rel="noopener" class="trust-logo">PAPDI</a>
-    <a href="https://www.idai.or.id" target="_blank" rel="noopener" class="trust-logo">IDAI</a>
+  <div class="lo-score lo-glass lo-fade" aria-hidden="true">
+    <p class="k">{{ L('Prevention score', 'Skor pencegahan') }}</p>
+    <p class="v">78<span>{{ L('Good', 'Baik') }}</span></p>
+    <p class="s">{{ L('Flu & Pneumococcal due', 'Flu & Pneumokokus perlu') }}</p>
   </div>
 </section>
 
-<!-- ===== MISSION COUNTER ===== -->
-<section style="background:linear-gradient(135deg,#FF6B6B,#FF8E53);padding:26px 24px;text-align:center">
-  <div style="max-width:760px;margin:0 auto;color:#fff">
-    <div style="font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;opacity:.85">{{ 'Misi kami' if LANG == 'id' else 'Our mission' }}</div>
-    <div style="font-size:clamp(18px,3vw,24px);font-weight:900;margin-top:6px;line-height:1.35">
-      {% if LANG == 'id' %}1.000.000 orang Indonesia tahu apa yang harus dicegah berikutnya{% else %}1,000,000 Indonesians knowing what to prevent next{% endif %}
-    </div>
-    <div style="font-size:14px;font-weight:700;margin-top:8px;opacity:.95">
-      <span style="background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.35);border-radius:100px;padding:5px 16px;display:inline-block">
-        {{ '{:,}'.format(plans_count or 0).replace(',', '.') if LANG == 'id' else '{:,}'.format(plans_count or 0) }} {{ 'rencana pencegahan dibuat sejauh ini. Kami baru mulai.' if LANG == 'id' else 'prevention plans created so far. We are just getting started.' }}
-      </span>
-    </div>
+<!-- ===== GUIDELINES ===== -->
+<section class="lo-strip" aria-label="{{ t('trust.label') }}">
+  <div class="lo-wrap">
+    <span class="lead">{{ t('trust.label') }}</span>
+    <a href="https://www.who.int" target="_blank" rel="noopener">WHO</a>
+    <a href="https://www.cdc.gov" target="_blank" rel="noopener">CDC</a>
+    <a href="https://www.kemkes.go.id" target="_blank" rel="noopener">Kemenkes RI</a>
+    <a href="https://www.papdi.or.id" target="_blank" rel="noopener">PAPDI</a>
+    <a href="https://www.idai.or.id" target="_blank" rel="noopener">IDAI</a>
+    {% if plans_count %}
+    <span class="count"><b>{{ '{:,}'.format(plans_count).replace(',', '.') if LANG == 'id' else '{:,}'.format(plans_count) }}</b> {{ L('prevention plans created so far. Free, always.', 'rencana pencegahan dibuat sejauh ini. Selalu gratis.') }}</span>
+    {% endif %}
   </div>
 </section>
 
 <!-- ===== HOW IT WORKS ===== -->
-<section class="how-it-works-section" id="how-it-works">
-  <div class="section-header">
-    <div class="section-badge">{{ t('how.badge') }}</div>
-    <h2 class="section-title">{{ t('how.title.1') }} <span class="gradient-text">{{ t('how.title.2') }}</span></h2>
-    <p class="section-subtitle">{{ t('how.subtitle') }}</p>
-  </div>
-  <div class="hiw-steps">
-
-    <div class="hiw-step reveal">
-      <div class="hiw-step-icon">
-        <span class="hiw-step-num">1</span>
-      </div>
-      {% if LANG == 'id' %}
-      <h3 class="hiw-step-title">Isi Profil Anda</h3>
-      <p class="hiw-step-desc">Beri tahu usia, jenis kelamin, dan kondisi kesehatan Anda. Kurang dari dua menit dan sepenuhnya privat.</p>
-      {% else %}
-      <h3 class="hiw-step-title">Fill Your Profile</h3>
-      <p class="hiw-step-desc">Tell us your age, sex, and existing health conditions. It takes under two minutes and is completely private.</p>
-      {% endif %}
+<section class="lo-how" id="how-it-works">
+  <div class="lo-wrap lo-how-grid">
+    <div>
+      <h2 class="lo-h2 lo-fade">{{ L('Most healthcare starts after something goes wrong. CareMate starts before.', 'Kebanyakan layanan kesehatan dimulai setelah ada masalah. CareMate dimulai sebelumnya.') }}</h2>
+      <button type="button" class="lo-btn lo-btn-ink lo-how-cta lo-fade" onclick="scrollToAssessment()">{{ t('hero.cta') }} →</button>
     </div>
-
-    <div class="hiw-step reveal">
-      <div class="hiw-step-icon">
-        <span class="hiw-step-num">2</span>
-      </div>
-      {% if LANG == 'id' %}
-      <h3 class="hiw-step-title">Analisis AI</h3>
-      <p class="hiw-step-desc">Sistem kami mencocokkan data Anda dengan pedoman PAPDI 2025, CDC ACIP, dan WHO untuk menghitung skor risiko serta memprioritaskan vaksinasi dan skrining kesehatan.</p>
-      {% else %}
-      <h3 class="hiw-step-title">AI Analysis</h3>
-      <p class="hiw-step-desc">Our engine cross-references your data against PAPDI 2025, CDC ACIP, and WHO guidelines to calculate your risk score and prioritise vaccines and health screenings.</p>
-      {% endif %}
+    <div class="lo-cards">
+      <div class="lo-card lo-fade"><span class="dot g1"></span><h3>{{ L('60-second profile', 'Profil 60 detik') }}</h3><p>{{ L('Age, health conditions, travel and lab results. Private by default.', 'Usia, kondisi kesehatan, perjalanan, dan hasil lab. Privat sejak awal.') }}</p></div>
+      <div class="lo-card lo-fade"><span class="dot g2"></span><h3>{{ L('A plan that ranks itself', 'Rencana yang tersusun otomatis') }}</h3><p>{{ L('Vaccines and screenings ordered by what matters most for you.', 'Vaksinasi dan skrining diurutkan dari yang paling penting untuk Anda.') }}</p></div>
+      <div class="lo-card lo-fade"><span class="dot g3"></span><h3>{{ L('Book through WhatsApp', 'Booking lewat WhatsApp') }}</h3><p>{{ L('A prefilled request to a clinic near you. One tap.', 'Permintaan yang sudah terisi ke klinik terdekat. Satu ketukan.') }}</p><a href="/clinics">{{ L('Browse clinics', 'Lihat klinik') }} →</a></div>
+      <div class="lo-card lo-fade"><span class="dot g4"></span><h3>{{ L('Reminders that follow up', 'Pengingat yang menindaklanjuti') }}</h3><p>{{ L('Records in one place, and a nudge when the next step is due.', 'Catatan di satu tempat, dan pengingat saat langkah berikutnya tiba.') }}</p></div>
     </div>
-
-    <div class="hiw-step reveal">
-      <div class="hiw-step-icon">
-        <span class="hiw-step-num">3</span>
-      </div>
-      {% if LANG == 'id' %}
-      <h3 class="hiw-step-title">Buat Janji di Klinik</h3>
-      <p class="hiw-step-desc">Telusuri klinik di sekitar Anda, cek ketersediaan, dan buat janji, semuanya di satu tempat.</p>
-      {% else %}
-      <h3 class="hiw-step-title">Book a Clinic</h3>
-      <p class="hiw-step-desc">Browse verified clinics near you, check live availability, and book your appointment, all in one place.</p>
-      {% endif %}
-    </div>
-
-    <div class="hiw-step reveal">
-      <div class="hiw-step-icon">
-        <span class="hiw-step-num">4</span>
-      </div>
-      {% if LANG == 'id' %}
-      <h3 class="hiw-step-title">Terima Sertifikat Anda</h3>
-      <p class="hiw-step-desc">Dapatkan sertifikat vaksinasi digital setelah setiap dosis. Simpan riwayat lengkap di dasbor dan bagikan kapan pun dibutuhkan.</p>
-      {% else %}
-      <h3 class="hiw-step-title">Get Your Certificate</h3>
-      <p class="hiw-step-desc">Receive a digital vaccination certificate after each dose. Store your full history in your dashboard and share it instantly when needed.</p>
-      {% endif %}
-    </div>
-
   </div>
 </section>
 
 <!-- ===== FOR COMPANIES / UNTUK PERUSAHAAN ===== -->
-<section class="features-section" id="perusahaan" style="background:linear-gradient(135deg,#FFF3EC,#FFE9E1);border-radius:0;padding:70px 24px">
-  <div style="max-width:1080px;margin:0 auto">
-    <div class="section-header" style="margin-bottom:36px">
-      <div class="section-badge">{{ t('b2b.badge') }}</div>
-      <h2 class="section-title">{{ t('b2b.title') }}</h2>
-      {% if LANG == 'id' %}
-      <p class="section-subtitle" style="max-width:660px">Perusahaan Anda sudah membayar MCU tahunan dan vaksinasi flu. CareMate membuat pengeluaran itu lebih cerdas: setiap karyawan mendapat rencana pencegahan pribadi, dan HR akhirnya melihat partisipasi serta hasilnya, tanpa data medis individu.</p>
-      {% else %}
-      <p class="section-subtitle" style="max-width:660px">Your company already pays for annual medical check-ups and flu vaccinations. CareMate makes that spend smarter: every employee gets a personal prevention plan, and HR finally sees participation and outcomes, never individual medical data.</p>
-      {% endif %}
+<section class="lo-b2b" id="perusahaan">
+  <div class="lo-b2b-card lo-fade">
+    <div class="lo-b2b-photo">
+      <img src="{{ url_for('static', filename='img/home/hr.jpg') }}" alt="{{ L('HR manager presenting in a meeting room', 'Manajer HR presentasi di ruang rapat') }}" loading="lazy" width="1200" height="896" />
+      <div class="lo-b2b-stat">
+        <p class="k">{{ L('HR dashboard · sample data', 'Dasbor HR · data contoh') }}</p>
+        <p class="v">{{ L('72% of employees have a plan', '72% karyawan punya rencana') }}</p>
+      </div>
     </div>
-
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:36px;align-items:start" class="b2b-grid">
-      <div>
-        {% set b2b_points = [
-          ('ti-clipboard-heart', 'Penilaian risiko untuk semua karyawan dalam 60 detik', 'A 60-second risk assessment for every employee'),
-          ('ti-vaccine', 'Kampanye vaksinasi flu dan skrining tahunan yang terukur', 'Measurable flu vaccination and annual screening campaigns'),
-          ('ti-stethoscope', 'MCU yang lebih cerdas: rekomendasi berbasis pedoman tentang siapa membutuhkan pemeriksaan apa, dan tindak lanjut setelah hasilnya keluar', 'Smarter MCU: guideline-based recommendations on who needs which panel, and follow-through after results come back'),
-          ('ti-chart-bar', 'Dasbor HR: partisipasi dan aksi pencegahan, teragregasi dan anonim', 'HR dashboard: participation and prevention actions, aggregated and anonymous'),
-          ('ti-heart', 'Keterlibatan berkelanjutan lewat pendamping kesehatan, bukan sekadar tantangan langkah yang cepat ditinggalkan', 'Lasting engagement through a health companion, not another step challenge people abandon')
-        ] %}
-        {% for icon, txt_id, txt_en in b2b_points %}
-        <div style="display:flex;gap:14px;align-items:flex-start;margin-bottom:18px">
-          <div style="width:42px;height:42px;border-radius:12px;background:#fff;display:flex;align-items:center;justify-content:center;flex-shrink:0;box-shadow:0 6px 16px rgba(255,107,107,0.15)"><i class="ti {{ icon }}" style="color:var(--coral);font-size:20px"></i></div>
-          <p style="font-size:15px;color:var(--text-secondary);line-height:1.6;margin:0;padding-top:8px">{{ txt_id if LANG == 'id' else txt_en }}</p>
-        </div>
+    <div class="lo-b2b-body">
+      <p class="lo-label">{{ t('b2b.badge') }}</p>
+      <h2 class="lo-h2">{{ L('Know what your employees need before they get sick.', 'Ketahui kebutuhan karyawan Anda sebelum mereka sakit.') }}</h2>
+      <p class="lo-b2b-text">{{ L('Your company already pays for MCU and flu vaccinations. CareMate turns that spend into a personal prevention plan for every employee, and HR sees participation and outcomes, never individual medical data.', 'Perusahaan Anda sudah membayar MCU dan vaksinasi flu. CareMate mengubah pengeluaran itu menjadi rencana pencegahan pribadi untuk setiap karyawan, dan HR melihat partisipasi serta hasilnya, tanpa data medis individu.') }}</p>
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for cat, msg in messages %}
+        <div class="lo-flash {{ 'ok' if cat == 'success' else 'err' }}" role="status">{{ msg }}</div>
         {% endfor %}
-        <div style="background:#fff;border:1.5px solid rgba(255,107,107,0.25);border-radius:14px;padding:16px 18px;margin-top:8px">
-          {% if LANG == 'id' %}
-          <div style="font-size:14px;font-weight:800;color:var(--text-primary)"><i class="ti ti-gift" style="color:var(--coral)"></i> 3 slot pilot gratis 60 hari</div>
-          <div style="font-size:13px;color:var(--text-muted);margin-top:4px">Untuk perusahaan pertama yang bergabung: program penuh tanpa biaya, dengan laporan hasil di akhir pilot.</div>
-          {% else %}
-          <div style="font-size:14px;font-weight:800;color:var(--text-primary)"><i class="ti ti-gift" style="color:var(--coral)"></i> 3 free 60-day pilot slots</div>
-          <div style="font-size:13px;color:var(--text-muted);margin-top:4px">For the first companies to join: the full program at no cost, with an outcomes report at the end of the pilot.</div>
-          {% endif %}
-        </div>
-      </div>
-
-      <div style="background:#fff;border-radius:20px;padding:26px 26px 28px;box-shadow:0 24px 60px -24px rgba(193,58,29,0.3)">
-        {% with messages = get_flashed_messages(with_categories=true) %}
-          {% for cat, msg in messages %}
-          <div style="border-radius:12px;padding:12px 16px;margin-bottom:14px;font-size:13.5px;font-weight:700;{{ 'background:rgba(46,213,115,0.12);color:#1b9e54' if cat == 'success' else 'background:rgba(229,72,77,0.1);color:#E5484D' }}">{{ msg }}</div>
-          {% endfor %}
-        {% endwith %}
-        <div style="font-size:17px;font-weight:900;color:var(--text-primary);margin-bottom:16px">{{ t('b2b.cta') }}</div>
-        <form method="POST" action="/pilot">
-          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px">
-            <input name="company" required placeholder="{{ 'Nama perusahaan' if LANG == 'id' else 'Company name' }}" style="border:1.5px solid var(--border);border-radius:11px;padding:12px 14px;font-size:14px;font-family:inherit">
-            <input name="contact" placeholder="{{ 'Nama Anda' if LANG == 'id' else 'Your name' }}" style="border:1.5px solid var(--border);border-radius:11px;padding:12px 14px;font-size:14px;font-family:inherit">
-          </div>
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px">
-            <input name="email" type="email" required placeholder="{{ 'Email kerja' if LANG == 'id' else 'Work email' }}" style="border:1.5px solid var(--border);border-radius:11px;padding:12px 14px;font-size:14px;font-family:inherit">
-            <input name="phone" placeholder="WhatsApp" style="border:1.5px solid var(--border);border-radius:11px;padding:12px 14px;font-size:14px;font-family:inherit">
-          </div>
-          <select name="employees" style="width:100%;border:1.5px solid var(--border);border-radius:11px;padding:12px 14px;font-size:14px;font-family:inherit;margin-bottom:12px;color:var(--text-secondary)">
-            <option value="">{{ 'Jumlah karyawan' if LANG == 'id' else 'Number of employees' }}</option>
-            <option value="<50">&lt; 50</option>
-            <option value="50-200">50 - 200</option>
-            <option value="200-1000">200 - 1000</option>
-            <option value="1000+">1000+</option>
-          </select>
-          <textarea name="message" rows="3" placeholder="{{ 'Ceritakan kebutuhan perusahaan Anda (opsional)' if LANG == 'id' else 'Tell us about your needs (optional)' }}" style="width:100%;border:1.5px solid var(--border);border-radius:11px;padding:12px 14px;font-size:14px;font-family:inherit;resize:vertical;margin-bottom:14px"></textarea>
-          <button type="submit" class="btn-primary" style="width:100%;justify-content:center">{{ t('b2b.cta') }} →</button>
-          {% if LANG == 'id' %}
-          <div style="font-size:11.5px;color:var(--text-muted);margin-top:10px;text-align:center">Kami balas dalam 1-2 hari kerja. Tanpa komitmen.</div>
-          {% else %}
-          <div style="font-size:11.5px;color:var(--text-muted);margin-top:10px;text-align:center">We reply within 1-2 business days. No commitment.</div>
-          {% endif %}
-        </form>
-      </div>
+      {% endwith %}
+      <form class="lo-form" method="POST" action="/pilot">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input class="lo-input" name="company" required autocomplete="organization" placeholder="{{ L('Company name', 'Nama perusahaan') }}" aria-label="{{ L('Company name', 'Nama perusahaan') }}">
+        <input class="lo-input" name="contact" autocomplete="name" placeholder="{{ L('Your name', 'Nama Anda') }}" aria-label="{{ L('Your name', 'Nama Anda') }}">
+        <input class="lo-input" name="email" type="email" required autocomplete="email" placeholder="{{ L('Work email', 'Email kerja') }}" aria-label="{{ L('Work email', 'Email kerja') }}">
+        <input class="lo-input" name="phone" type="tel" autocomplete="tel" placeholder="WhatsApp" aria-label="WhatsApp">
+        <select class="lo-input full" name="employees" aria-label="{{ L('Number of employees', 'Jumlah karyawan') }}">
+          <option value="">{{ L('Number of employees', 'Jumlah karyawan') }}</option>
+          <option value="<50">&lt; 50</option>
+          <option value="50-200">50 - 200</option>
+          <option value="200-1000">200 - 1000</option>
+          <option value="1000+">1000+</option>
+        </select>
+        <textarea class="lo-input full" name="message" rows="2" placeholder="{{ L('Tell us about your needs (optional)', 'Ceritakan kebutuhan perusahaan Anda (opsional)') }}" aria-label="{{ L('Tell us about your needs (optional)', 'Ceritakan kebutuhan perusahaan Anda (opsional)') }}"></textarea>
+        <button type="submit" class="lo-submit">{{ t('b2b.cta') }}</button>
+        <p class="lo-note">{{ L('3 free 60-day pilot slots, outcomes report included. We reply within 1-2 business days.', '3 slot pilot gratis 60 hari, termasuk laporan hasil. Kami balas dalam 1-2 hari kerja.') }}</p>
+      </form>
     </div>
   </div>
 </section>
-<style>@media (max-width: 820px){ .b2b-grid { grid-template-columns: 1fr !important; } }</style>
+
+</div>
+<script>
+(function () {
+  var root = document.querySelector('.lo');
+  if (!root) return;
+  root.classList.add('lo-js');
+  var els = [].slice.call(root.querySelectorAll('.lo-fade'));
+  var showAll = function () { els.forEach(function (el) { el.classList.add('in'); }); };
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) return showAll();
+  var io = new IntersectionObserver(function (es) {
+    es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } });
+  }, { threshold: 0.15 });
+  els.forEach(function (el, i) { if (i < 4) el.style.transitionDelay = (i * 0.12) + 's'; io.observe(el); });
+  // Never leave the hero blank, and land on the form at once after a pilot submit
+  setTimeout(function () { root.querySelectorAll('.lo-hero .lo-fade').forEach(function (el) { el.classList.add('in'); }); }, 1200);
+  if (location.hash === '#perusahaan') root.querySelectorAll('#perusahaan .lo-fade').forEach(function (el) { el.classList.add('in'); });
+})();
+</script>
+<script type="module" src="{{ url_for('static', filename='js/home-orb.js', v='20261206a') }}"></script>
 
 <!-- ===== WHY PREVENTION ===== -->
 <section class="features-section" style="text-align:center">
   <div class="section-header" style="margin-bottom:40px">
     <div class="section-badge">{{ 'Mengapa CareMate' if LANG == 'id' else 'Why CareMate' }}</div>
     {% if LANG == 'id' %}<h2 class="section-title">Selangkah di Depan <span class="gradient-text">Penyakit</span></h2>{% else %}<h2 class="section-title">Get Ahead of <span class="gradient-text">Disease</span></h2>{% endif %}
-    <p class="section-subtitle" style="max-width:640px">
-      Most healthcare starts after something goes wrong.<br/>
-      <strong style="color:var(--text-primary)">CareMate starts before.</strong>
-    </p>
-    <p class="section-subtitle" style="max-width:680px;margin-top:14px">
-      Vaccines, screenings, check-ups and lab results: CareMate tells you what to do,
-      when to do it, and why it matters, so prevention becomes part of everyday life,
-      not an emergency reaction.
+    <p class="section-subtitle" style="max-width:680px">
+      {{ 'Vaksinasi, skrining, cek kesehatan, dan hasil lab: CareMate memberi tahu apa yang harus dilakukan, kapan, dan mengapa itu penting, sehingga pencegahan menjadi bagian dari keseharian, bukan reaksi darurat.' if LANG == 'id' else 'Vaccines, screenings, check-ups and lab results: CareMate tells you what to do, when to do it, and why it matters, so prevention becomes part of everyday life, not an emergency reaction.' }}
     </p>
   </div>
 
   <div style="display:flex;justify-content:center;align-items:center;gap:20px;flex-wrap:wrap;margin-bottom:40px">
     <div class="care-round care-round-reactive">
-      <span class="care-round-title">Reactive care</span>
-      <span class="care-round-sub">Wait for symptoms</span>
+      <span class="care-round-title">{{ 'Perawatan reaktif' if LANG == 'id' else 'Reactive care' }}</span>
+      <span class="care-round-sub">{{ 'Menunggu gejala' if LANG == 'id' else 'Wait for symptoms' }}</span>
     </div>
     <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="var(--coral)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15"/><path d="M13 6l6 6-6 6"/></svg>
     <div class="care-round care-round-preventive">
-      <span class="care-round-title">Preventive care</span>
-      <span class="care-round-sub">Act before symptoms</span>
+      <span class="care-round-title">{{ 'Perawatan preventif' if LANG == 'id' else 'Preventive care' }}</span>
+      <span class="care-round-sub">{{ 'Bertindak sebelum gejala' if LANG == 'id' else 'Act before symptoms' }}</span>
     </div>
   </div>
 
-  <p style="font-size:14px;font-weight:700;color:var(--text-secondary);margin:8px 0 20px">Prevention covers every part of how you live</p>
+  <p style="font-size:14px;font-weight:700;color:var(--text-secondary);margin:8px 0 20px">{{ 'Pencegahan mencakup setiap bagian hidup Anda' if LANG == 'id' else 'Prevention covers every part of how you live' }}</p>
 
   <div class="pillar-grid">
 
     <div class="pillar-tile">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.5-3 8.5-7 10-4-1.5-7-5.5-7-10V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg>
-      <div class="pillar-name">Immunity</div>
-      <div class="pillar-desc">Vaccines for every age</div>
+      <div class="pillar-name">{{ 'Imunitas' if LANG == 'id' else 'Immunity' }}</div>
+      <div class="pillar-desc">{{ 'Vaksin untuk segala usia' if LANG == 'id' else 'Vaccines for every age' }}</div>
     </div>
 
     <div class="pillar-tile">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/><path d="M7.5 10.5h2l1-2 1.5 3.5 1-1.5h1.5"/></svg>
-      <div class="pillar-name">Early Detection</div>
-      <div class="pillar-desc">Screenings &amp; lab checks</div>
+      <div class="pillar-name">{{ 'Deteksi Dini' if LANG == 'id' else 'Early Detection' }}</div>
+      <div class="pillar-desc">{{ 'Skrining & cek lab' if LANG == 'id' else 'Screenings & lab checks' }}</div>
     </div>
 
     <div class="pillar-tile">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 7c-4 0-6.5 2.7-6.5 6 0 3.6 2.7 7 5 7 .9 0 1-.4 1.5-.4s.6.4 1.5.4c2.3 0 5-3.4 5-7 0-3.3-2.5-6-6.5-6z"/><path d="M12 7c0-2 1.5-3.5 3.5-4"/></svg>
-      <div class="pillar-name">Check-Ups</div>
-      <div class="pillar-desc">Annual MCU, made smarter</div>
+      <div class="pillar-name">{{ 'Cek Kesehatan' if LANG == 'id' else 'Check-Ups' }}</div>
+      <div class="pillar-desc">{{ 'MCU tahunan yang lebih cerdas' if LANG == 'id' else 'Annual MCU, made smarter' }}</div>
     </div>
 
     <div class="pillar-tile">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4a6 6 0 016 6c0 1.5-.5 2.5-1.2 3.6-.6.9-.8 1.6-.8 2.4v2h-8v-2c0-.8-.2-1.5-.8-2.4C6.5 12.5 6 11.5 6 10a6 6 0 016-6z"/><path d="M10 21h4"/></svg>
-      <div class="pillar-name">Mind <span class="pillar-soon">soon</span></div>
-      <div class="pillar-desc">Stress &amp; mental wellbeing</div>
+      <div class="pillar-name">{{ 'Mental' if LANG == 'id' else 'Mind' }} <span class="pillar-soon">{{ 'segera' if LANG == 'id' else 'soon' }}</span></div>
+      <div class="pillar-desc">{{ 'Stres & kesehatan mental' if LANG == 'id' else 'Stress & mental wellbeing' }}</div>
     </div>
 
     <div class="pillar-tile">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8.5 8.5 0 119.5 4a7 7 0 0010.5 10.5z"/></svg>
-      <div class="pillar-name">Lifestyle</div>
-      <div class="pillar-desc">Weight, habits, daily quests</div>
+      <div class="pillar-name">{{ 'Gaya Hidup' if LANG == 'id' else 'Lifestyle' }}</div>
+      <div class="pillar-desc">{{ 'Berat badan, kebiasaan, misi harian' if LANG == 'id' else 'Weight, habits, daily quests' }}</div>
     </div>
 
     <div class="pillar-tile">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3"/><circle cx="16.5" cy="9.5" r="2.2"/><path d="M4 19c0-2.8 2.2-5 5-5s5 2.2 5 5"/><path d="M14.5 14.7c.6-.4 1.3-.7 2-.7 1.9 0 3.5 1.6 3.5 3.5"/></svg>
-      <div class="pillar-name">Family</div>
-      <div class="pillar-desc">Newborns to grandparents</div>
+      <div class="pillar-name">{{ 'Keluarga' if LANG == 'id' else 'Family' }}</div>
+      <div class="pillar-desc">{{ 'Bayi hingga kakek-nenek' if LANG == 'id' else 'Newborns to grandparents' }}</div>
     </div>
 
   </div>
 
   <button class="btn-primary" onclick="scrollToAssessment()">
-    Start Preventing Today <span class="btn-arrow">→</span>
+    {{ 'Mulai Mencegah Hari Ini' if LANG == 'id' else 'Start Preventing Today' }} <span class="btn-arrow">→</span>
   </button>
 </section>
 
@@ -408,7 +284,7 @@
           <input type="text" id="patientNameInput" placeholder="e.g. Budi Santoso"
                  class="text-input"
                  onfocus="this.style.borderColor='var(--coral)'"
-                 onblur="this.style.borderColor='rgba(255,107,107,0.2)'" />
+                 onblur="this.style.borderColor='rgba(26,156,147,0.2)'" />
           <p class="form-hint">{{ 'Asisten AI akan menyapa Anda dengan nama ini saat konsultasi.' if LANG == 'id' else 'Your AI assistant will use this name to greet you during the consultation.' }}</p>
         </div>
 
@@ -713,11 +589,11 @@
             <path d="M 15 115 A 95 95 0 0 1 205 115" fill="none" stroke="#2ED573" stroke-width="14" stroke-linecap="round"
                   stroke-dasharray="298" stroke-dashoffset="298" id="gaugeArc" class="gauge-arc"/>
             <text x="110" y="92" text-anchor="middle" dominant-baseline="middle"
-                  font-size="46" font-weight="900" font-family="DM Sans, sans-serif"
-                  fill="#1A0A00" id="riskScore">0</text>
+                  font-size="46" font-weight="900" font-family="Inter Tight, sans-serif"
+                  fill="#16151A" id="riskScore">0</text>
             <text x="110" y="124" text-anchor="middle"
-                  font-size="11" font-family="DM Sans, sans-serif"
-                  fill="#A07850" letter-spacing="1">PREVENTION SCORE</text>
+                  font-size="11" font-family="Inter Tight, sans-serif"
+                  fill="#6B6873" letter-spacing="1">PREVENTION SCORE</text>
           </svg>
         </div>
         <p class="risk-advice" id="riskAdvice"></p>
@@ -854,6 +730,6 @@ function scrollToAssessment() {
 }
 </script>
 
-<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+<script src="{{ url_for('static', filename='js/main.js', v='d7-4') }}"></script>
 </body>
 </html>
