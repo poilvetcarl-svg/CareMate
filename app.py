@@ -98,6 +98,7 @@ app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
 # Recycle pooled connections so serverless cold starts don't reuse dead sockets.
 app.config["SQLALCHEMY_ENGINE_OPTIONS"] = {"pool_pre_ping": True, "pool_recycle": 280}
 
+from condition_parser import parse_conditions
 from models import db, User, Assessment, VaccinationRecord, VaccineReminder, Company, Clinic, Booking, Child, LabResult, ConsultationSummary, DailyCheckin, TavusSession, WearableDevice, LinkClick, Event, TerraUser, WearableMetric, PilotLead, Payment, PushSubscription, WeightLog, seed_clinics
 db.init_app(app)
 
@@ -135,6 +136,19 @@ with app.app_context():
     except Exception:
         db.session.rollback()
         _schema_current = False
+
+# Schema current but the seed list grew (e.g. a new hospital added in models.py): insert just the
+# missing clinics. One small query on cold start, the clinic table is a few dozen rows.
+if _schema_current:
+    with app.app_context():
+        try:
+            from models import SEED_CLINICS as _SEED
+            _have = {(n, b) for n, b in db.session.execute(_sql_text("SELECT name, branch FROM clinic"))}
+            if any((c["name"], c["branch"]) not in _have for c in _SEED):
+                seed_clinics()
+        except Exception as _e:
+            db.session.rollback()
+            print(f"[boot] clinic top-up skipped: {_e}")
 
 if not _schema_current:
   with app.app_context():
@@ -701,6 +715,10 @@ def calculate_risk_score(data):
         score += 3   # Outdated vaccination is an independent urgent risk factor
         factors.append({"factor": "No recent vaccinations", "points": 3, "icon": "💉"})
 
+    # Free-text conditions we could not map to a guideline category: shown, not scored
+    for phrase in (data.get("conditions_other_unmatched") or [])[:3]:
+        factors.append({"factor": f"Also reported: {phrase}", "points": 0, "icon": "📝"})
+
     # "Not sure" adds no points (we can't score what we don't know) but is shown so the user confirms it
     if data.get("conditions_unsure"):
         factors.append({"factor": "Health conditions not confirmed", "points": 0, "icon": "❔"})
@@ -896,17 +914,25 @@ def get_recommended_screenings(data):
         if not (age_min <= age <= s["age_max"]):
             continue
 
+        # Personal "why this applies to you", built only from what the user told us
+        def _labels(keys):
+            return ", ".join(VACCINE_DATA["risk_factors"].get(c, {}).get("label", c) for c in sorted(keys))
+        who = {"female": "women", "male": "men"}.get(s.get("sex", "any"), "adults")
+        span = (f"from age {s['age_min']}" if s["age_max"] >= 100
+                else f"aged {s['age_min']} to {s['age_max']}")
         reasons = []
+        boost_hit = set(s.get("conditions_boost") or []) & conditions
+        earlier = bool(boost_hit) and s.get("conditions_min_age") is not None and age < s["age_min"]
         if s.get("require_conditions"):
-            trigger = (set(s["require_conditions"]) & conditions)
-            labels = [VACCINE_DATA["risk_factors"].get(c, {}).get("label", c) for c in trigger]
-            reasons.append(f"Because of {', '.join(labels)}")
-        elif boosted:
-            trigger = set(s["conditions_boost"]) & conditions
-            labels = [VACCINE_DATA["risk_factors"].get(c, {}).get("label", c) for c in trigger]
-            reasons.append(f"Earlier than usual due to {', '.join(labels)}")
+            reasons.append(f"Because you reported {_labels(set(s['require_conditions']) & conditions)}, "
+                           f"this check is recommended for you.")
+        elif earlier:
+            reasons.append(f"Usually starts at {s['age_min']}, but with {_labels(boost_hit)} "
+                           f"guidelines start it earlier. You are {age}.")
         else:
-            reasons.append(f"Recommended at your age ({age})")
+            reasons.append(f"Recommended for {who} {span}. You are {age}, so you are in that group.")
+            if boost_hit:
+                reasons.append(f"With {_labels(boost_hit)}, check more often.")
 
         results.append({
             "key": s["key"], "name": s["name"], "why": s["why"],
@@ -958,7 +984,7 @@ def pwa_manifest():
 def pwa_service_worker():
     """Served from root so its scope covers the whole app."""
     sw = """
-const CACHE = 'caremate-v8';
+const CACHE = 'caremate-v11';
 const CORE = ['/', '/offline', '/static/css/style.css', '/static/img/logo-icon.png', '/static/img/favicon-192.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE).catch(() => {})).then(() => self.skipWaiting()));
@@ -1063,7 +1089,10 @@ def login():
             log_event("login", user.id)
             if session.get("pending_join"):
                 return redirect(url_for("join_company", token=session["pending_join"]))
-            next_page = request.args.get("next")
+            next_page = request.args.get("next") or ""
+            # Only same-site paths, never an outside address
+            if not next_page.startswith("/") or next_page.startswith("//") or "\\" in next_page:
+                next_page = ""
             return redirect(next_page or url_for("dashboard"))
         flash("Invalid email or password.", "error")
     return render_template("auth.html", mode="login", page_title="Sign In")
@@ -3056,6 +3085,7 @@ def clinics():
         "clinics.html",
         clinics=all_clinics,
         vaccines=VACCINE_DATA["vaccines"],
+        screenings=SCREENING_DATA["screenings"],
         booking_confirmed=booking_confirmed,
         wa_book_url=wa_book_url
     )
@@ -3545,7 +3575,49 @@ def _validate_assessment(data):
     regions = data.get("travel_regions", [])
     if not isinstance(regions, list) or any(r not in VALID_REGIONS for r in regions):
         return "Unknown travel region"
+    other = data.get("conditions_other", "")
+    if other is not None and (not isinstance(other, str) or len(other) > 300):
+        return "Other conditions must be text of at most 300 characters"
     return None
+
+
+def _apply_other_conditions(data):
+    """Read the free-text "Other" conditions and fold what we recognise into the assessment."""
+    text = (data.get("conditions_other") or "").strip()
+    if not text:
+        return None
+    res = parse_conditions(text, client)
+    conds = list(data.get("conditions") or [])
+    for k in res["matched"]:
+        if k not in conds:
+            conds.append(k)
+    data["conditions"] = conds
+    if res["pregnant"] and data.get("sex") == "female":
+        data["pregnant"] = "yes"
+    data["conditions_other_unmatched"] = res["unmatched"]
+    return {
+        "text": text,
+        "matched": [{"key": k, "label": VACCINE_DATA["risk_factors"][k]["label"]} for k in res["matched"]],
+        "pregnant": res["pregnant"],
+        "unmatched": res["unmatched"],
+    }
+
+
+@app.route("/api/conditions/parse", methods=["POST"])
+@limiter.limit("30 per minute")
+def parse_conditions_api():
+    """Live preview for the "Other" box: which conditions we recognised from the text."""
+    body = request.get_json(silent=True) or {}
+    text = body.get("text", "")
+    if not isinstance(text, str) or len(text) > 300:
+        return jsonify({"error": "text must be at most 300 characters"}), 400
+    # Rules only here: instant and free while typing. The AI pass runs once, on submit.
+    res = parse_conditions(text, None) if text.strip() else {"matched": [], "pregnant": False, "unmatched": []}
+    return jsonify({
+        "matched": [{"key": k, "label": VACCINE_DATA["risk_factors"][k]["label"]} for k in res["matched"]],
+        "pregnant": res["pregnant"],
+        "unmatched": res["unmatched"],
+    })
 
 
 @app.route("/api/recommend", methods=["POST"])
@@ -3555,6 +3627,7 @@ def recommend():
     error = _validate_assessment(data)
     if error:
         return jsonify({"error": error}), 400
+    other_info = _apply_other_conditions(data)
     bmi = _bmi_info(data.get("height_cm"), data.get("weight_kg"))
     if bmi and bmi["high"] and "obesity" not in (data.get("conditions") or []):
         data["conditions"] = list(data.get("conditions") or []) + ["obesity"]
@@ -3584,13 +3657,15 @@ def recommend():
     if client:
         try:
             conditions_text = ", ".join(data.get("conditions", [])) or "none reported"
+            _other = (data.get("conditions_other") or "")[:200]
+            other_note = f" (in their own words: {_other})" if _other else ""
             travel_text = ", ".join(data.get("travel_regions", [])) or "no international travel"
             vaccine_names = ", ".join([v["name"] for v in vaccines[:6]])
             screening_names = ", ".join([s["name"] for s in screenings[:4]]) or "none specific"
 
             prompt = f"""You're a friendly doctor reviewing a patient's vaccination profile. Here's what you know about them:
 - Age: {data.get('age')} years old
-- Medical conditions: {conditions_text}{" (they are not sure about other conditions: gently suggest confirming at their next MCU or GP visit)" if data.get("conditions_unsure") else ""}
+- Medical conditions: {conditions_text}{other_note}{" (they are not sure about other conditions: gently suggest confirming at their next MCU or GP visit)" if data.get("conditions_unsure") else ""}
 - Pregnancy: {data.get('pregnant', 'no')}
 - Travel plans: {travel_text}
 - Prevention Score: {risk['prevention_score']}/100 ({risk['prevention_label']})
@@ -3638,7 +3713,8 @@ Write a personal, warm 3-4 sentence message directly to this patient, like a doc
         "screenings": screenings,
         "bmi": bmi,
         "ai_summary": ai_summary,
-        "total_vaccines": len(vaccines)
+        "total_vaccines": len(vaccines),
+        "conditions_other": other_info,
     })
 
 

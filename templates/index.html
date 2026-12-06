@@ -22,7 +22,7 @@
   <meta name="twitter:title" content="CareMate, Know What to Prevent Next" />
   <meta name="twitter:description" content="Your personal prevention plan in 60 seconds: vaccines, screenings and check-ups, with an AI assistant that explains everything." />
   <meta name="twitter:image" content="{{ url_for('static', filename='img/logo-full.png', _external=True) }}" />
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css', v='d7-8') }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css', v='d7-11') }}" />
   <link rel="stylesheet" href="{{ url_for('static', filename='css/home-orb.css', v='20261206c') }}" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -477,7 +477,15 @@
               <span class="condition-risk">{{ 'Risiko sedang' if LANG == 'id' else 'Moderate risk' }}</span>
             </div>
           </label>
-          <label class="condition-card unsure-card">
+          <label class="condition-card other-card">
+            <input type="checkbox" name="conditions" value="other" id="otherCondition" />
+            <div class="condition-content">
+              <span class="condition-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9a2.8 2.8 0 00-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg></span>
+              <span class="condition-name">{{ 'Lainnya' if LANG == 'id' else 'Other' }}</span>
+              <span class="condition-risk">{{ 'Tulis kondisi Anda' if LANG == 'id' else 'Type your condition' }}</span>
+            </div>
+          </label>
+          <label class="condition-card unsure-card wide">
             <input type="checkbox" name="conditions" value="unsure" id="unsureCondition" />
             <div class="condition-content">
               <span class="condition-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.4a2.5 2.5 0 014.8.9c0 1.7-2.4 2.2-2.4 3.7"/><path d="M12 16.9v.1"/></svg></span>
@@ -493,6 +501,12 @@
               <span class="condition-risk">{{ 'Risiko rendah' if LANG == 'id' else 'Low risk' }}</span>
             </div>
           </label>
+        </div>
+
+        <div class="other-box hidden" id="otherBox">
+          <label for="otherConditionText">{{ 'Kondisi atau penyakit lain' if LANG == 'id' else 'Other conditions or diseases' }}</label>
+          <textarea id="otherConditionText" maxlength="300" rows="2" placeholder="{{ 'Contoh: asma, hepatitis B, transplantasi ginjal, lupus' if LANG == 'id' else 'For example: asthma, hepatitis B, kidney transplant, lupus' }}"></textarea>
+          <div class="other-result" id="otherResult" aria-live="polite"></div>
         </div>
 
         <div class="step-nav">
@@ -760,6 +774,6 @@ function scrollToAssessment() {
 }
 </script>
 
-<script src="{{ url_for('static', filename='js/main.js', v='d7-8') }}"></script>
+<script src="{{ url_for('static', filename='js/main.js', v='d7-11') }}"></script>
 </body>
 </html>

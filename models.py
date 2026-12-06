@@ -404,6 +404,12 @@ SEED_CLINICS = [
          vaccines_offered='["influenza","pneumococcal","zoster","rsv","hepatitis_b","hepatitis_a","typhoid","covid19","hpv","tdap","meningococcal","yellow_fever","japanese_encephalitis"]',
          price_range="Rp 250.000 – 1.500.000", opening_hours="Sen–Min 07:00–21:00", rating=4.8,
          logo="🏥", network="RSPI", website="https://www.rspondokindah.co.id"),
+    dict(name="Mayapada Hospital", branch="Jakarta Selatan",
+         address="Jl. Lebak Bulus I Kav. 29, Cilandak Barat, Cilandak, Jakarta Selatan 12430",
+         city="Jakarta", phone="+6281717150770", latitude=-6.2982, longitude=106.7860,
+         vaccines_offered='[]',   # vaccination not listed on the hospital's site; confirm before listing vaccines
+         price_range=None, opening_hours="IGD 24 jam", rating=4.7,
+         logo="🏥", network="Mayapada", website="https://www.mayapadahospital.com/hospital/mayapada-hospital-jakarta-selatan"),
     dict(name="Siloam Hospitals", branch="Semanggi", address="Jl. Jend. Sudirman Kav. 76, Jakarta Selatan",
          city="Jakarta", phone="+622129662000", latitude=-6.2237, longitude=106.8097,
          vaccines_offered='["influenza","pneumococcal","zoster","rsv","hepatitis_b","hepatitis_a","typhoid","covid19","hpv","tdap","meningococcal","yellow_fever"]',

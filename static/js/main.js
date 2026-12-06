@@ -97,6 +97,7 @@ function updateAge(val) {
 // "None of the above" clears everything else. "Not sure" can sit alongside known conditions
 // (someone may know about diabetes but not the rest), but not alongside "None".
 function initNoneCondition() {
+  initOtherCondition();
   const noneEl = document.getElementById('noneCondition');
   const unsureEl = document.getElementById('unsureCondition');
   if (!noneEl) return;
@@ -113,6 +114,54 @@ function initNoneCondition() {
         if (cb.checked && noneEl.checked) noneEl.checked = false;
       });
     }
+  });
+}
+
+// ===== OTHER CONDITION (free text, recognised on the server) =====
+function initOtherCondition() {
+  const cb = document.getElementById('otherCondition');
+  const box = document.getElementById('otherBox');
+  const ta = document.getElementById('otherConditionText');
+  const out = document.getElementById('otherResult');
+  if (!cb || !box || !ta) return;
+  const isId = (document.documentElement.lang || 'en') === 'id';
+  const esc = t => String(t ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const sync = () => {
+    box.classList.toggle('hidden', !cb.checked);
+    if (cb.checked) setTimeout(() => ta.focus(), 50);
+  };
+  cb.addEventListener('change', sync);
+  // "None of the above" unticks Other through the shared handler; hide the box then too
+  document.getElementById('noneCondition')?.addEventListener('change', () => setTimeout(sync, 0));
+
+  let timer = null, seq = 0;
+  ta.addEventListener('input', () => {
+    clearTimeout(timer);
+    const text = ta.value.trim();
+    if (!text) { out.innerHTML = ''; return; }
+    out.innerHTML = `<span class="or-wait">${isId ? 'Membaca...' : 'Reading...'}</span>`;
+    timer = setTimeout(async () => {
+      const my = ++seq;
+      try {
+        const r = await fetch('/api/conditions/parse', {
+          method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRFToken': document.querySelector('meta[name="csrf-token"]')?.content || '' },
+          body: JSON.stringify({ text })
+        });
+        if (my !== seq) return;
+        const d = await r.json();
+        if (!r.ok) { out.innerHTML = ''; return; }
+        // Tick the matching cards so the person sees it counted
+        (d.matched || []).forEach(m => {
+          const el = document.querySelector(`input[name="conditions"][value="${m.key}"]`);
+          if (el && !el.checked) { el.checked = true; el.dispatchEvent(new Event('change')); }
+        });
+        const parts = [];
+        if ((d.matched || []).length) parts.push(`<div class="or-ok"><b>${isId ? 'Dikenali' : 'Recognised'}</b>${d.matched.map(m => `<span>${esc(m.label)}</span>`).join('')}</div>`);
+        if (d.pregnant) parts.push(`<div class="or-ok"><b>${isId ? 'Dikenali' : 'Recognised'}</b><span>${isId ? 'Kehamilan' : 'Pregnancy'}</span></div>`);
+        if ((d.unmatched || []).length) parts.push(`<div class="or-note">${isId ? 'Belum dikenali otomatis, tetap kami gunakan dalam analisis AI dan tampilkan untuk dokter:' : 'Not recognised automatically. We will still use it in your AI analysis and show it for your doctor:'} ${d.unmatched.map(esc).join(', ')}</div>`);
+        out.innerHTML = parts.join('');
+      } catch (e) { out.innerHTML = ''; }
+    }, 650);
   });
 }
 
@@ -183,8 +232,10 @@ function collectFormData() {
 
   const conditions = [];
   const conditions_unsure = !!document.getElementById('unsureCondition')?.checked;
+  const conditions_other = document.getElementById('otherCondition')?.checked
+    ? (document.getElementById('otherConditionText')?.value || '').trim().slice(0, 300) : '';
   document.querySelectorAll('input[name="conditions"]:checked').forEach(cb => {
-    if (cb.value !== 'none' && cb.value !== 'unsure') conditions.push(cb.value);
+    if (!['none', 'unsure', 'other'].includes(cb.value)) conditions.push(cb.value);
   });
 
   const travelRegions = [];
@@ -200,7 +251,7 @@ function collectFormData() {
   const heightEl = document.getElementById('heightInput'), weightEl = document.getElementById('weightInput');
   const height_cm = heightEl && heightEl.value ? parseFloat(heightEl.value) : null;
   const weight_kg = weightEl && weightEl.value ? parseFloat(weightEl.value) : null;
-  return { age: parseInt(age), sex, pregnant, vaccinated_recently: vaccinated, conditions, travel_regions: travelRegions, patient_name, height_cm, weight_kg, conditions_unsure };
+  return { age: parseInt(age), sex, pregnant, vaccinated_recently: vaccinated, conditions, travel_regions: travelRegions, patient_name, height_cm, weight_kg, conditions_unsure, conditions_other };
 }
 
 // ===== SUBMIT ASSESSMENT =====
@@ -273,131 +324,6 @@ function renderResults(result) {
   // Inject "Discuss with a Doctor" section above CTA
   renderDoctorOffer(result);
 
-  // Shareable score card + WhatsApp share
-  renderShareCard(result);
-}
-
-// ===== SHAREABLE PREVENTION SCORE CARD =====
-function shareCardStrings() {
-  const id = (document.documentElement.lang || 'en') === 'id';
-  return {
-    title:    id ? 'Bagikan skor Anda' : 'Share your score',
-    sub:      id ? 'Ajak orang yang Anda sayangi mengetahui skor mereka juga.' : 'Help someone you care about learn theirs too.',
-    myScore:  id ? 'Skor Pencegahan Saya' : 'My Prevention Score',
-    tagline:  id ? 'Kamu sudah tahu skormu?' : 'Do you know yours?',
-    cta:      id ? '60 detik, gratis · mycaremate.me' : '60 seconds, free · mycaremate.me',
-    waBtn:    id ? 'Bagikan di WhatsApp' : 'Share on WhatsApp',
-    imgBtn:   id ? 'Bagikan gambar' : 'Share the image',
-    dlBtn:    id ? 'Unduh kartu' : 'Download card',
-    waText: s => id
-      ? `Skor Pencegahan saya ${s}/100 di CareMate. Kamu sudah tahu skormu? 60 detik, gratis: https://mycaremate.me`
-      : `My Prevention Score is ${s}/100 on CareMate. Do you know yours? It takes 60 seconds, free: https://mycaremate.me`,
-  };
-}
-
-function drawScoreCard(score) {
-  const S = shareCardStrings();
-  const c = document.createElement('canvas');
-  c.width = 1080; c.height = 1080;
-  const x = c.getContext('2d');
-
-  const bg = x.createLinearGradient(0, 0, 1080, 1080);
-  bg.addColorStop(0, '#1A9C93'); bg.addColorStop(1, '#F2A07B');
-  x.fillStyle = bg; x.fillRect(0, 0, 1080, 1080);
-
-  // inner card
-  x.fillStyle = '#F6F4EF';
-  x.beginPath(); x.roundRect(70, 70, 940, 940, 48); x.fill();
-
-  x.font = '900 64px "Inter Tight", Arial, sans-serif';
-  const wc = x.measureText('Care').width, wm = x.measureText('Mate').width;
-  const sx = 540 - (wc + wm) / 2;
-  x.textAlign = 'left';
-  x.fillStyle = '#16151A'; x.fillText('Care', sx, 195);
-  x.fillStyle = '#1A9C93'; x.fillText('Mate', sx + wc, 195);
-  x.textAlign = 'center';
-
-  x.fillStyle = '#6B6873';
-  x.font = '700 40px "Inter Tight", Arial, sans-serif';
-  x.fillText(S.myScore, 540, 300);
-
-  // score ring
-  const cx = 540, cy = 560, r = 190;
-  x.lineWidth = 42; x.lineCap = 'round';
-  x.strokeStyle = 'rgba(26,156,147,0.15)';
-  x.beginPath(); x.arc(cx, cy, r, 0, Math.PI * 2); x.stroke();
-  const ringColor = score >= 70 ? '#2ED573' : (score >= 45 ? '#F2A07B' : '#E5484D');
-  x.strokeStyle = ringColor;
-  x.beginPath(); x.arc(cx, cy, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(score, 100) / 100); x.stroke();
-
-  x.fillStyle = '#16151A';
-  x.font = '900 190px "Inter Tight", Arial, sans-serif';
-  x.fillText(String(score), cx, cy + 55);
-  x.fillStyle = '#6B6873';
-  x.font = '700 44px "Inter Tight", Arial, sans-serif';
-  x.fillText('/100', cx, cy + 125);
-
-  x.fillStyle = '#16151A';
-  x.font = '800 52px "Inter Tight", Arial, sans-serif';
-  x.fillText(S.tagline, 540, 870);
-  x.fillStyle = '#1A9C93';
-  x.font = '700 36px "Inter Tight", Arial, sans-serif';
-  x.fillText(S.cta, 540, 935);
-  return c;
-}
-
-function renderShareCard(result) {
-  document.getElementById('shareCardSection')?.remove();
-  const risk = result.risk || {};
-  const score = Math.round(risk.prevention_score ?? (100 - (risk.percentage ?? 50)));
-  const S = shareCardStrings();
-
-  const anchor = document.getElementById('doctorOfferSection') ||
-                 document.getElementById('screeningsSection') ||
-                 document.querySelector('.vaccines-section');
-  if (!anchor) return;
-
-  const canvas = drawScoreCard(score);
-  const wa = 'https://wa.me/?text=' + encodeURIComponent(S.waText(score));
-  const track = name => { try {
-    navigator.sendBeacon
-      ? navigator.sendBeacon('/api/track', new Blob([JSON.stringify({name})], {type: 'application/json'}))
-      : fetch('/api/track', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({name}), keepalive: true});
-  } catch (e) {} };
-
-  const el = document.createElement('div');
-  el.id = 'shareCardSection';
-  el.style.cssText = 'margin:32px 0;background:#fff;border:1px solid rgba(26,156,147,0.2);border-radius:20px;padding:26px;text-align:center';
-  el.innerHTML = `
-    <h3 style="font-size:19px;font-weight:800;color:#1e293b;margin:0 0 4px">${S.title}</h3>
-    <p style="font-size:13.5px;color:#64748b;margin:0 0 18px">${S.sub}</p>
-    <div id="shareCardPreview" style="max-width:290px;margin:0 auto 18px;border-radius:16px;overflow:hidden;box-shadow:0 16px 40px -16px rgba(22,21,26,.45)"></div>
-    <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
-      <a href="${wa}" target="_blank" rel="noopener" id="shareWaBtn" style="display:inline-flex;align-items:center;gap:8px;background:#25D366;color:#fff;font-weight:800;font-size:14px;padding:12px 22px;border-radius:12px;text-decoration:none"><i class="ti ti-brand-whatsapp"></i> ${S.waBtn}</a>
-      <button id="shareImgBtn" style="display:none;align-items:center;gap:8px;background:#1A9C93;color:#fff;font-weight:800;font-size:14px;padding:12px 22px;border-radius:12px;border:none;cursor:pointer"><i class="ti ti-share"></i> ${S.imgBtn}</button>
-      <button id="shareDlBtn" style="display:inline-flex;align-items:center;gap:8px;background:#fff;color:#1A9C93;border:1.5px solid #1A9C93;font-weight:800;font-size:14px;padding:12px 22px;border-radius:12px;cursor:pointer"><i class="ti ti-download"></i> ${S.dlBtn}</button>
-    </div>`;
-  anchor.insertAdjacentElement('afterend', el);
-
-  canvas.style.cssText = 'width:100%;display:block';
-  document.getElementById('shareCardPreview').appendChild(canvas);
-  document.getElementById('shareWaBtn').addEventListener('click', () => track('share_wa'));
-
-  canvas.toBlob(blob => {
-    if (!blob) return;
-    const file = new File([blob], 'my-prevention-score.png', { type: 'image/png' });
-    const dl = document.getElementById('shareDlBtn');
-    dl.onclick = () => {
-      track('share_download');
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob); a.download = 'my-prevention-score.png'; a.click();
-    };
-    if (navigator.canShare && navigator.canShare({ files: [file] })) {
-      const btn = document.getElementById('shareImgBtn');
-      btn.style.display = 'inline-flex';
-      btn.onclick = () => { track('share_native'); navigator.share({ files: [file], text: S.waText(score) }).catch(() => {}); };
-    }
-  }, 'image/png');
 }
 
 // ===== PREVENTIVE SCREENINGS =====
@@ -451,20 +377,21 @@ function renderScreenings(screenings) {
   const top = screenings.slice(0, 3);
   const rest = screenings.slice(3);
 
-  const row = (s, highlight) => `
-    <div style="display:flex;align-items:flex-start;gap:12px;padding:${highlight ? '14px 16px' : '11px 16px'};border-bottom:1px solid rgba(26,156,147,0.1);background:white">
-      <div style="width:36px;height:36px;border-radius:10px;background:#F6F4EF;border:1px solid rgba(26,156,147,0.12);display:flex;align-items:center;justify-content:center;flex-shrink:0">${screeningIcon(s.key)}</div>
-      <div style="flex:1;min-width:0">
-        <div style="display:flex;align-items:baseline;gap:8px;flex-wrap:wrap">
-          <span style="font-size:14px;font-weight:700;color:#16151A">${s.name}</span>
-          <span style="font-size:11px;color:#6B6873">${s.frequency}</span>
-        </div>
-        <div style="font-size:12px;color:#4A4852;line-height:1.5;margin-top:2px">${s.why}</div>
+  const isId = (document.documentElement.lang || 'en') === 'id';
+  const esc = t => String(t ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const row = (s) => `
+    <div class="hc-row">
+      <div class="hc-ico">${screeningIcon(s.key)}</div>
+      <div style="min-width:0">
+        <div><span class="hc-name">${esc(s.name)}</span><span class="hc-freq">${esc(s.frequency)}</span></div>
+        <div class="hc-why">${esc(s.why)}</div>
+        ${(s.reasons || []).length ? `<div class="hc-you"><b>${isId ? 'Untuk Anda' : 'For you'}</b><span>${esc(s.reasons.join(' '))}</span></div>` : ''}
       </div>
+      <a class="hc-book" href="/clinics?book=${encodeURIComponent('check:' + s.key)}">${isId ? 'Pesan' : 'Book'} →</a>
     </div>`;
 
   const restHtml = rest.length ? `
-    <div id="moreScreenings" style="display:none">${rest.map(s => row(s, false)).join('')}</div>
+    <div id="moreScreenings" style="display:none">${rest.map(s => row(s)).join('')}</div>
     <button onclick="toggleMoreScreenings(this)" style="width:100%;padding:12px;background:#F6F4EF;border:none;border-top:1px solid rgba(26,156,147,0.1);font-size:13px;font-weight:700;color:var(--coral-dark,#147C75);cursor:pointer;font-family:inherit">
       Show ${rest.length} more checks ▾
     </button>` : '';
@@ -475,9 +402,9 @@ function renderScreenings(screenings) {
       Health Checks for Your Age
       <span class="vaccines-count">${screenings.length}</span>
     </h3>
-    <p style="font-size:13px;color:#4A4852;margin:-12px 0 16px">Start with these ${top.length}, they matter most for your profile.</p>
-    <div style="border:1px solid rgba(26,156,147,0.12);border-radius:14px;overflow:hidden">
-      ${top.map(s => row(s, true)).join('')}
+    <p style="font-size:13.5px;color:#4A4852;margin:-12px 0 16px">${isId ? `Mulai dengan ${top.length} ini, paling penting untuk profil Anda. Pesan langsung di klinik terdekat.` : `Start with these ${top.length}, they matter most for your profile. Book any of them at a clinic near you.`}</p>
+    <div style="border:1px solid #E6E2DA;border-radius:16px;overflow:hidden">
+      ${top.map(s => row(s)).join('')}
       ${restHtml}
     </div>
   </div>`;
@@ -643,7 +570,10 @@ function renderRiskScore(risk, result) {
     tbody.innerHTML = rows.map(f => {
       const lvl = f.points >= 4 ? 3 : f.points >= 2 ? 2 : f.points >= 1 ? 1 : 0;
       const bars = [1, 2, 3].map(i => `<i class="${i <= lvl ? 'on' : ''}"></i>`).join('');
-      const chip = f.act
+      const note = /^Also reported/i.test(f.factor);
+      const chip = note
+        ? `<span class="ps-chip note">${isId ? 'Bahas dengan dokter' : 'Discuss with a doctor'}</span>`
+        : f.act
         ? `<span class="ps-chip act">${isId ? 'Bisa ditingkatkan' : 'Can improve'}</span>`
         : `<span class="ps-chip">${isId ? 'Tetap' : 'Fixed'}</span>`;
       return `<tr><td>${esc(f.factor)}</td><td>${chip}</td><td><span class="ps-imp" aria-label="${lvl} of 3">${bars}</span></td></tr>`;

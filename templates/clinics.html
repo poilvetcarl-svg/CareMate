@@ -7,8 +7,8 @@
   <link rel="apple-touch-icon" href="/static/img/favicon-192.png" />
   <title>Find a Clinic, CareMate</title>
   <meta name="description" content="Find verified vaccination clinics across Jakarta with live availability, transparent pricing and instant booking." />
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css', v='d7-8') }}" />
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css', v='d7-8') }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css', v='d7-11') }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css', v='d7-11') }}" />
   <link href="https://cdnjs.cloudflare.com/ajax/libs/tabler-icons/3.35.0/tabler-icons-outline.min.css" rel="stylesheet" />
   {% include "_pwa_head.html" %}
 </head>
@@ -102,6 +102,7 @@
   'Prodia':      {'logo': 'img/logos/logo_prodia.png',     'services': ['Lab tests & diagnostics', 'Health check-up (MCU)', 'Vaccination', 'Genetic & specialty testing', 'Wellness screening']},
   'Kimia Farma': {'logo': 'img/logos/logo_kimiafarma.png', 'services': ['Clinic consultation', 'Vaccination', 'Lab tests', 'Pharmacy & prescriptions', 'Health screening']},
   'RSPI':        {'logo': 'img/logos/logo_rspi.png',       'services': ['Specialist consultations', 'Vaccination', 'Medical check-up (MCU)', 'Lab & radiology', 'Emergency care']},
+  'Mayapada':    {'logo': 'img/logos/logo_mayapada.png',   'services': ['Specialist consultations', 'Medical check-up (MCU)', 'Emergency care 24/7', 'Centers of excellence', 'Book via WhatsApp or app']},
   'Siloam':      {'logo': 'img/logos/logo_siloam.png',     'services': ['Specialist care', 'Vaccination', 'Medical check-up', 'Lab & diagnostics', 'Emergency & surgery']},
   'Pramita':     {'logo': 'img/logos/logo_pramita.png',    'services': ['Lab tests & diagnostics', 'Health check-up', 'Vaccination', 'Imaging & radiology', 'Specialty screening']},
   'PAPDI':       {'logo': 'img/logos/logo_papdi.png',      'services': ['Adult vaccination', 'Travel vaccination', 'Vaccine consultation', 'Immunization clinic', 'Pre-travel health advice']}
@@ -150,7 +151,7 @@
       {% if current_user.is_authenticated %}
       <button class="btn-book" onclick="openBookingModal({{ clinic.id }}, '{{ clinic.name }} {{ clinic.branch }}')">{{ t('clinics.book') }}</button>
       {% else %}
-      <a href="/login" class="btn-book">{{ t('clinics.signin') }}</a>
+      <a href="/login?next={{ request.full_path|urlencode }}" class="btn-book">{{ t('clinics.signin') }}</a>
       {% endif %}
       {% if clinic.website %}
       <a class="btn-directions" href="/go/clinic/{{ clinic.id }}/book" target="_blank" rel="noopener">{{ t('clinics.website') }}</a>
@@ -180,12 +181,19 @@
       </div>
 
       <div class="form-row">
-        <label>Vaccine</label>
+        <label>{{ 'Layanan' if LANG == 'id' else 'Service' }}</label>
         <select name="vaccine_key" id="bookVaccineKey" onchange="syncVaccineName(this)" required>
-          <option value="">Select vaccine...</option>
+          <option value="">{{ 'Pilih vaksin atau cek kesehatan...' if LANG == 'id' else 'Select a vaccine or health check...' }}</option>
+          <optgroup label="{{ 'Vaksinasi' if LANG == 'id' else 'Vaccines' }}">
           {% for key, vac in vaccines.items() %}
           <option value="{{ key }}" data-name="{{ vac.name }}">{{ vac.name }}</option>
           {% endfor %}
+          </optgroup>
+          <optgroup label="{{ 'Cek kesehatan' if LANG == 'id' else 'Health checks' }}">
+          {% for sc in screenings %}
+          <option value="check:{{ sc.key }}" data-name="{{ sc.name }}">{{ sc.name }}</option>
+          {% endfor %}
+          </optgroup>
         </select>
         <input type="hidden" name="vaccine_name" id="bookVaccineName" />
       </div>
@@ -251,6 +259,33 @@ function openBookingModal(clinicId, clinicName) {
   document.getElementById('bookDateTime').min = now.toISOString().slice(0, 16);
   document.getElementById('bookingModal').classList.remove('hidden');
 }
+
+// Arriving from the results page with ?book=<key>: preselect the service and say what to do next
+(function () {
+  const want = new URLSearchParams(location.search).get('book');
+  if (!want) return;
+  const sel = document.getElementById('bookVaccineKey');
+  const opt = sel && [...sel.options].find(o => o.value === want);
+  if (!opt) return;
+  sel.value = want;
+  syncVaccineName(sel);
+  const bar = document.createElement('div');
+  bar.className = 'book-intent';
+  bar.innerHTML = '<span>{{ "Memesan" if LANG == "id" else "Booking" }}</span><b></b>'
+    + '<em>{{ "Pilih klinik di bawah, lalu tekan Pesan." if LANG == "id" else "Pick a clinic below, then press Book." }}</em>';
+  bar.querySelector('b').textContent = opt.dataset.name;
+  const anchor = document.getElementById('modeChooser');
+  if (anchor) anchor.parentNode.insertBefore(bar, anchor);
+  // They already chose to book: skip the clinic/home question and show clinics
+  window.addEventListener('DOMContentLoaded', () => {
+    if (typeof chooseMode !== 'function') return;
+    chooseMode('clinic');
+    if (want.startsWith('check:')) {
+      document.querySelector('.clinics-title').textContent = '{{ "Klinik dan lab terdekat" if LANG == "id" else "Clinics and labs near you" }}';
+      document.querySelector('.clinics-subtitle').textContent = '{{ "Klinik ini bisa melakukan cek kesehatan Anda. Izinkan lokasi untuk mengurutkan dari yang terdekat." if LANG == "id" else "Clinics that can run your health check. Allow location access to sort by distance." }}';
+    }
+  });
+})();
 
 function closeBookingModal() {
   document.getElementById('bookingModal').classList.add('hidden');
