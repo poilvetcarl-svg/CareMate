@@ -88,6 +88,10 @@ _db_url = (
 )
 if _db_url.startswith("postgres://"):
     _db_url = _db_url.replace("postgres://", "postgresql://", 1)
+# Name the driver explicitly: SQLAlchemy 2.1 switched the default Postgres driver
+# to psycopg (v3), which is not installed, and that took production down on 6 Dec 2026.
+if _db_url.startswith("postgresql://"):
+    _db_url = _db_url.replace("postgresql://", "postgresql+psycopg2://", 1)
 app.config["SQLALCHEMY_DATABASE_URI"] = _db_url
 app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
 # Recycle pooled connections so serverless cold starts don't reuse dead sockets.
