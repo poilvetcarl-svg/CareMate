@@ -239,7 +239,7 @@ function renderResults(result) {
   }
 
   // Risk score
-  renderRiskScore(result.risk);
+  renderRiskScore(result.risk, result);
 
   // Vaccines
   renderVaccines(result.vaccines);
@@ -578,55 +578,86 @@ function typeText(el, text, speed = 18) {
 }
 
 // ===== RISK SCORE =====
-function renderRiskScore(risk) {
+function renderRiskScore(risk, result) {
+  result = result || {};
   // Positive framing: Prevention Score, higher = better protected
   const pScore = risk.prevention_score ?? (100 - risk.percentage);
-  const pLabel = risk.prevention_label || risk.level;
-  const pColor = risk.prevention_color || risk.color;
+  const isId = (document.documentElement.lang || 'en') === 'id';
+  const esc = t => String(t ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
 
-  const badgeEl = document.getElementById('riskBadge');
-  if (badgeEl) {
-    badgeEl.textContent = pLabel;
-    badgeEl.style.background = pColor + '22';
-    badgeEl.style.color = pColor;
-    badgeEl.style.border = `1px solid ${pColor}44`;
-    badgeEl.style.borderRadius = '100px';
-    badgeEl.style.padding = '6px 16px';
-    badgeEl.style.fontSize = '14px';
-    badgeEl.style.fontWeight = '700';
-  }
+  // Same bands as the server: 63+ good, 36+ fair
+  const tone = pScore >= 63 ? 'good' : pScore >= 36 ? 'fair' : 'low';
+  const T = isId
+    ? { good: 'Baik', fair: 'Cukup', low: 'Perlu perhatian' }
+    : { good: 'Good', fair: 'Fair', low: 'Needs attention' };
+  const card = document.querySelector('.ps-card');
+  if (card) card.dataset.tone = tone;
+  set('riskBadge', T[tone]);
+
+  // Which factors can change, and how many score points removing them would add (same math as app.py)
+  const improvable = [/vaccin/i, /overdue/i, /smoking/i, /obesity/i, /travel/i];
+  const factors = (risk.factors || []).map(f => ({ ...f, act: improvable.some(re => re.test(f.factor)) }));
+  const raw = factors.reduce((a, f) => a + (f.points || 0), 0);
+  const rawFixed = factors.filter(f => !f.act).reduce((a, f) => a + (f.points || 0), 0);
+  const pct = n => Math.min(100, Math.floor(n / 18 * 100));
+  const gain = Math.max(0, pct(raw) - pct(rawFixed));
+
+  const headline = isId
+    ? (tone === 'good' ? (gain ? 'Anda terlindungi dengan baik. Masih ada langkah untuk menaikkan skor.' : 'Anda terlindungi dengan baik.')
+      : tone === 'fair' ? 'Perlindungan Anda cukup, dengan beberapa celah.' : 'Beberapa perlindungan penting perlu segera dilengkapi.')
+    : (tone === 'good' ? (gain ? 'You are well protected. A few steps would lift your score.' : 'You are well protected.')
+      : tone === 'fair' ? 'You are partly protected, with some gaps to close.' : 'Some important protection is missing.');
+  set('psHeadline', headline);
+
+  // Header meta
+  const ageF = factors.find(f => /^Age\b/i.test(f.factor) && !/\+|chronic/i.test(f.factor));
+  set('psProfile', (isId ? 'Dewasa' : 'Adult') + (ageF ? ', ' + ageF.factor.replace(/^Age\s*/i, '') : ''));
+  set('psDate', new Date().toLocaleDateString(isId ? 'id-ID' : 'en-GB', { day: 'numeric', month: 'short', year: 'numeric' }));
+
+  // Stats
+  const vax = result.vaccines || [], scr = result.screenings || [];
+  set('psVax', vax.length);
+  set('psScr', scr.length);
+  set('psGain', gain ? '+' + gain : '0');
 
   const scoreEl = document.getElementById('riskScore');
   if (scoreEl) animateNumber(scoreEl, pScore, 1200);
 
+  // Ring: 270 degree arc, circumference of r=52 is 326.7
   const arc = document.getElementById('gaugeArc');
   if (arc) {
-    arc.style.stroke = pColor;
-    const total = 298;
-    const offset = total - (total * pScore / 100);
-    setTimeout(() => { arc.style.strokeDashoffset = offset; }, 200);
+    const span = 245;
+    arc.style.strokeDasharray = `0 327`;
+    setTimeout(() => { arc.style.strokeDasharray = `${Math.max(1, span * pScore / 100)} 327`; }, 200);
   }
 
-  // Factors, no emoji, no point numbers. Tag each as improvable or fixed.
-  const improvable = [
-    /vaccin/i, /overdue/i, /smoking/i, /obesity/i, /travel/i,
-  ];
-  const factorsList = document.getElementById('riskFactorsList');
-  if (factorsList) {
-    factorsList.innerHTML = risk.factors.map(f => {
-      const canImprove = improvable.some(re => re.test(f.factor));
-      const tag = canImprove
-        ? '<span class="rf-tag rf-improve">Can improve</span>'
-        : '<span class="rf-tag rf-fixed">Fixed</span>';
-      return `<div class="risk-factor-item">
-        <span class="risk-factor-label">${f.factor}</span>
-        ${tag}
-      </div>`;
-    }).join('');
+  // Findings table: no emoji, no point numbers; impact shown as 1 to 3 bars
+  const tbody = document.getElementById('riskFactorsList');
+  if (tbody) {
+    const rows = [...factors].sort((a, b) => (b.act - a.act) || (b.points - a.points));
+    tbody.innerHTML = rows.map(f => {
+      const lvl = f.points >= 4 ? 3 : f.points >= 2 ? 2 : 1;
+      const bars = [1, 2, 3].map(i => `<i class="${i <= lvl ? 'on' : ''}"></i>`).join('');
+      const chip = f.act
+        ? `<span class="ps-chip act">${isId ? 'Bisa ditingkatkan' : 'Can improve'}</span>`
+        : `<span class="ps-chip">${isId ? 'Tetap' : 'Fixed'}</span>`;
+      return `<tr><td>${esc(f.factor)}</td><td>${chip}</td><td><span class="ps-imp" aria-label="${lvl} of 3">${bars}</span></td></tr>`;
+    }).join('') || `<tr><td colspan="3">${isId ? 'Tidak ada faktor risiko utama' : 'No major risk factors'}</td></tr>`;
   }
 
-  const adviceEl = document.getElementById('riskAdvice');
-  if (adviceEl) adviceEl.textContent = risk.advice;
+  // Recommended next: top vaccines, then the top screening
+  const recs = document.getElementById('psRecs');
+  if (recs) {
+    const items = [
+      ...vax.slice(0, 2).map(v => ({ name: v.name, why: (v.reasons || [])[0] || '' })),
+      ...scr.slice(0, 1).map(s => ({ name: s.name, why: (s.reasons || [])[0] || s.frequency || '' })),
+    ];
+    recs.innerHTML = items.map(it => `<li><b>${esc(it.name)}</b>${it.why ? `<span>${esc(it.why)}</span>` : ''}</li>`).join('')
+      || `<li><b>${isId ? 'Tidak ada yang mendesak' : 'Nothing urgent'}</b><span>${isId ? 'Ulangi penilaian setiap tahun.' : 'Reassess once a year.'}</span></li>`;
+  }
+
+  set('riskAdvice', risk.advice || '');
 }
 
 function animateNumber(el, target, duration) {

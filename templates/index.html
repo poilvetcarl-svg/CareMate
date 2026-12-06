@@ -22,7 +22,7 @@
   <meta name="twitter:title" content="CareMate, Know What to Prevent Next" />
   <meta name="twitter:description" content="Your personal prevention plan in 60 seconds: vaccines, screenings and check-ups, with an AI assistant that explains everything." />
   <meta name="twitter:image" content="{{ url_for('static', filename='img/logo-full.png', _external=True) }}" />
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css', v='d7-4') }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css', v='d7-6') }}" />
   <link rel="stylesheet" href="{{ url_for('static', filename='css/home-orb.css', v='20261206c') }}" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -575,35 +575,57 @@
       <p class="ai-summary-text" id="aiSummaryText">Analyzing your health profile...</p>
     </div>
 
-    <!-- Prevention Score -->
-    <div class="risk-card">
-      <div class="risk-header">
-        <h3>Your Prevention Score</h3>
-        <span class="risk-badge" id="riskBadge"></span>
-      </div>
-      <!-- Centered gauge -->
-      <div class="risk-gauge-center">
-        <div class="risk-gauge-container">
-          <svg class="risk-gauge" viewBox="0 0 220 145">
-            <path d="M 15 115 A 95 95 0 0 1 205 115" fill="none" stroke="rgba(5,150,105,0.12)" stroke-width="14" stroke-linecap="round"/>
-            <path d="M 15 115 A 95 95 0 0 1 205 115" fill="none" stroke="#2ED573" stroke-width="14" stroke-linecap="round"
-                  stroke-dasharray="298" stroke-dashoffset="298" id="gaugeArc" class="gauge-arc"/>
-            <text x="110" y="92" text-anchor="middle" dominant-baseline="middle"
-                  font-size="46" font-weight="900" font-family="Inter Tight, sans-serif"
-                  fill="#16151A" id="riskScore">0</text>
-            <text x="110" y="124" text-anchor="middle"
-                  font-size="11" font-family="Inter Tight, sans-serif"
-                  fill="#6B6873" letter-spacing="1">PREVENTION SCORE</text>
-          </svg>
+    <!-- Prevention Score: clinical ring + lab report -->
+    <div class="risk-card ps-card">
+      <div class="ps-bar">
+        <div class="ps-brand"><i aria-hidden="true"></i>{{ L('Prevention summary', 'Ringkasan pencegahan') }}</div>
+        <div class="ps-meta">
+          <span>{{ L('Assessed', 'Dinilai') }}<b id="psDate"></b></span>
+          <span>{{ L('Profile', 'Profil') }}<b id="psProfile"></b></span>
+          <span>{{ L('Guidelines', 'Pedoman') }}<b>Kemenkes · PAPDI · IDAI</b></span>
         </div>
-        <p class="risk-advice" id="riskAdvice"></p>
       </div>
-
-      <!-- Factors affecting the score -->
-      <div class="risk-factors-block">
-        <p class="risk-factors-label">What's affecting your score</p>
-        <div class="risk-factors-list" id="riskFactorsList"></div>
+      <div class="ps-body">
+        <div class="ps-top">
+          <div class="ps-ring">
+            <svg viewBox="0 0 120 120" aria-hidden="true">
+              <circle cx="60" cy="60" r="52" class="ps-ring-track" />
+              <circle cx="60" cy="60" r="52" class="ps-ring-fill" id="gaugeArc" />
+              <circle cx="60" cy="60" r="43" class="ps-ring-ticks" />
+            </svg>
+            <div class="ps-ring-c"><b id="riskScore">0</b><span>{{ L('out of 100', 'dari 100') }}</span></div>
+            <span class="ps-ring-lo">0</span><span class="ps-ring-hi">100</span>
+          </div>
+          <div class="ps-summary">
+            <div class="ps-head">
+              <p class="ps-eyebrow">{{ L('Prevention score', 'Skor pencegahan') }}</p>
+              <span class="ps-status" id="riskBadge"></span>
+              <span class="ps-ref">{{ L('Reference: 63 or higher', 'Rujukan: 63 atau lebih') }}</span>
+            </div>
+            <h3 class="ps-headline" id="psHeadline"></h3>
+            <p class="ps-advice" id="riskAdvice"></p>
+            <div class="ps-stats">
+              <div><b id="psVax">0</b><span>{{ L('Vaccines recommended', 'Vaksin direkomendasikan') }}</span></div>
+              <div><b id="psScr">0</b><span>{{ L('Screenings recommended', 'Skrining direkomendasikan') }}</span></div>
+              <div><b id="psGain">0</b><span>{{ L('Points you can gain', 'Poin yang bisa naik') }}</span></div>
+            </div>
+          </div>
+        </div>
+        <div class="ps-cols">
+          <div>
+            <h4 class="ps-eyebrow">{{ L('Findings', 'Temuan') }}</h4>
+            <table class="ps-table">
+              <thead><tr><th>{{ L('Factor', 'Faktor') }}</th><th>{{ L('Type', 'Jenis') }}</th><th>{{ L('Impact', 'Dampak') }}</th></tr></thead>
+              <tbody id="riskFactorsList"></tbody>
+            </table>
+          </div>
+          <div>
+            <h4 class="ps-eyebrow">{{ L('Recommended next', 'Langkah berikutnya') }}</h4>
+            <ol class="ps-recs" id="psRecs"></ol>
+          </div>
+        </div>
       </div>
+      <div class="ps-footbar"><span>CareMate · mycaremate.me</span><span>{{ L('Screening guidance, not a diagnosis.', 'Panduan skrining, bukan diagnosis.') }}</span></div>
     </div>
 
     <!-- Vaccine Recommendations -->
@@ -730,6 +752,6 @@ function scrollToAssessment() {
 }
 </script>
 
-<script src="{{ url_for('static', filename='js/main.js', v='d7-4') }}"></script>
+<script src="{{ url_for('static', filename='js/main.js', v='d7-6') }}"></script>
 </body>
 </html>
