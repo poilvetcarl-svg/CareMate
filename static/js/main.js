@@ -265,11 +265,21 @@ function collectFormData() {
   const heightEl = document.getElementById('heightInput'), weightEl = document.getElementById('weightInput');
   const height_cm = heightEl && heightEl.value ? parseFloat(heightEl.value) : null;
   const weight_kg = weightEl && weightEl.value ? parseFloat(weightEl.value) : null;
-  return { age: parseInt(age), sex, pregnant, vaccinated_recently: vaccinated, conditions, travel_regions: travelRegions, patient_name, height_cm, weight_kg, conditions_unsure, conditions_other };
+  const mindVals = [1, 2, 3, 4].map(i => document.querySelector(`input[name="phq${i}"]:checked`));
+  const mind_answers = mindVals.every(Boolean) ? mindVals.map(el => parseInt(el.value)) : null;
+  return { age: parseInt(age), sex, pregnant, vaccinated_recently: vaccinated, conditions, travel_regions: travelRegions, patient_name, height_cm, weight_kg, conditions_unsure, conditions_other, mind_answers };
 }
 
 // ===== SUBMIT ASSESSMENT =====
 async function submitAssessment() {
+  // Mood check: all four or none
+  const answered = [1, 2, 3, 4].filter(i => document.querySelector(`input[name="phq${i}"]:checked`)).length;
+  const mindHint = document.getElementById('mindHint');
+  if (answered > 0 && answered < 4) {
+    if (mindHint) { mindHint.style.display = 'block'; mindHint.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+    return;
+  }
+  if (mindHint) mindHint.style.display = 'none';
   const data = collectFormData();
   assessmentData = data;
 
@@ -315,6 +325,7 @@ function renderResults(result) {
 
   // Preventive screenings / health checks
   renderScreenings(result.screenings || []);
+  renderMind(result.mind);
   renderBMI(result.bmi);
 
   // Vaccine count
@@ -343,6 +354,7 @@ function renderResults(result) {
 // ===== PREVENTIVE SCREENINGS =====
 // ===== CORAL LINE ICONS (results section) =====
 const ICON_SVG = {
+  mind:   '<path d="M12 4a6 6 0 016 6c0 1.5-.5 2.5-1.2 3.6-.6.9-.8 1.6-.8 2.4v2h-8v-2c0-.8-.2-1.5-.8-2.4C6.5 12.5 6 11.5 6 10a6 6 0 016-6z"/><path d="M10 21h4"/>',
   drop:   '<path d="M12 3s6 6 6 10.5a6 6 0 11-12 0C6 9 12 3 12 3z"/>',
   heart:  '<path d="M12 20S4 15 4 9.5A3.5 3.5 0 0112 7a3.5 3.5 0 018 2.5C20 15 12 20 12 20z"/><path d="M6 12h2l1.5-3 2 5 1.5-2H18"/>',
   stetho: '<path d="M6 3v5a4 4 0 008 0V3"/><path d="M10 14v1a5 5 0 0010 0v-1"/><circle cx="19.5" cy="11" r="2"/>',
@@ -358,7 +370,7 @@ const ICON_SVG = {
 const SCREENING_ICON = {
   blood_pressure: 'stetho', lipid_panel: 'heart', diabetes_screen: 'drop',
   cervical_cancer: 'ribbon', breast_cancer: 'ribbon', colorectal_cancer: 'ribbon',
-  lung_cancer: 'lungs', hepatitis_screen: 'vial', hiv_screen: 'vial',
+  mental_health: 'mind', lung_cancer: 'lungs', hepatitis_screen: 'vial', hiv_screen: 'vial',
   osteoporosis: 'bone', prostate: 'stetho', eye_exam_diabetic: 'eye',
   kidney_function: 'kidney', tb_screen: 'lungs', aaa_screen: 'pulse',
 };
@@ -425,6 +437,54 @@ function renderScreenings(screenings) {
 
   const vaccinesSection = document.querySelector('.vaccines-section:not(#screeningsSection)');
   if (vaccinesSection) vaccinesSection.insertAdjacentHTML('afterend', html);
+}
+
+// ===== MOOD AND ANXIETY (PHQ-4) =====
+function renderMind(mind) {
+  document.getElementById('mindSection')?.remove();
+  if (!mind) return;
+  const isId = (document.documentElement.lang || 'en') === 'id';
+  const T = (en, id) => isId ? id : en;
+  const sub = (score, pos) => {
+    const lvl = score >= 5 ? T('High', 'Tinggi') : pos ? T('Elevated', 'Meningkat') : T('Low', 'Rendah');
+    const cls = score >= 5 ? 'hi' : pos ? 'mid' : 'ok';
+    return `<span class="mind-lvl ${cls}">${lvl}</span><span class="mind-sc">${score}/6</span>`;
+  };
+  const levelText = {
+    normal: T('In the normal range', 'Dalam rentang normal'),
+    mild: T('Mild', 'Ringan'),
+    moderate: T('Moderate', 'Sedang'),
+    severe: T('Severe', 'Berat'),
+  }[mind.level];
+  const msg = mind.positive
+    ? T('Your answers suggest you have been carrying a lot lately. That is common and treatable. A conversation with a psychologist or doctor is the right next step; they can confirm what is going on and help.',
+        'Jawaban Anda menunjukkan Anda sedang menanggung banyak beban akhir-akhir ini. Ini umum dan dapat ditangani. Berbicara dengan psikolog atau dokter adalah langkah yang tepat; mereka dapat memastikan kondisinya dan membantu.')
+    : T('Your answers do not point to significant low mood or anxiety right now. Check in again if things change.',
+        'Jawaban Anda tidak menunjukkan suasana hati rendah atau kecemasan yang berarti saat ini. Periksa lagi jika keadaan berubah.');
+  const help = mind.total >= 6 ? `
+      <div class="mind-help">
+        <div><b>${T('Talk to someone today', 'Bicara dengan seseorang hari ini')}</b>
+        <span>${T('Healing119, the Ministry of Health mental health line: call 119, extension 8. Free.', 'Healing119, layanan kesehatan jiwa Kemenkes: telepon 119, ekstensi 8. Gratis.')}</span></div>
+        <a class="mind-call" href="tel:119">${T('Call 119', 'Telepon 119')}</a>
+      </div>` : '';
+  const html = `
+  <div id="mindSection" class="vaccines-section mind-card" style="margin-top:32px">
+    <h3 class="vaccines-title">${T('Mood and Anxiety', 'Suasana Hati dan Kecemasan')}<span class="vaccines-count">PHQ-4</span></h3>
+    <div class="mind-body">
+      <div class="mind-grid">
+        <div class="mind-cell"><div class="mind-lab">${T('Low mood', 'Suasana hati rendah')}</div>${sub(mind.mood, mind.dep_positive)}</div>
+        <div class="mind-cell"><div class="mind-lab">${T('Anxiety', 'Kecemasan')}</div>${sub(mind.anxiety, mind.anx_positive)}</div>
+        <div class="mind-cell"><div class="mind-lab">${T('Overall', 'Keseluruhan')}</div><span class="mind-lvl ${mind.level === 'normal' ? 'ok' : mind.total >= 6 ? 'hi' : 'mid'}">${levelText}</span><span class="mind-sc">${mind.total}/12</span></div>
+      </div>
+      <p class="mind-msg">${msg}</p>
+      ${help}
+      ${mind.positive ? `<a class="hc-book mind-book" href="/clinics?book=${encodeURIComponent('check:mental_health')}">${T('Book a consultation', 'Pesan konsultasi')} →</a>` : ''}
+      <p class="mind-safety">${T('If you are thinking about harming yourself, call 119 ext. 8 or go to the nearest IGD (emergency room) now.', 'Jika Anda berpikir untuk menyakiti diri sendiri, telepon 119 ekst. 8 atau segera ke IGD terdekat.')}
+        ${T('This is a screen, not a diagnosis.', 'Ini skrining, bukan diagnosis.')}</p>
+    </div>
+  </div>`;
+  const anchor = document.getElementById('screeningsSection') || document.querySelector('.vaccines-section');
+  if (anchor) anchor.insertAdjacentHTML('afterend', html);
 }
 
 function toggleMoreScreenings(btn) {
@@ -584,7 +644,7 @@ function renderRiskScore(risk, result) {
     tbody.innerHTML = rows.map(f => {
       const lvl = f.points >= 4 ? 3 : f.points >= 2 ? 2 : f.points >= 1 ? 1 : 0;
       const bars = [1, 2, 3].map(i => `<i class="${i <= lvl ? 'on' : ''}"></i>`).join('');
-      const note = /^Also reported/i.test(f.factor);
+      const note = /^(Also reported|Mood and anxiety)/i.test(f.factor);
       const chip = note
         ? `<span class="ps-chip note">${isId ? 'Bahas dengan dokter' : 'Discuss with a doctor'}</span>`
         : f.act

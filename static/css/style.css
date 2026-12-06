@@ -1165,3 +1165,36 @@ h1, h2, h3, .section-title, .hero-title { font-weight: 600; letter-spacing: -0.0
 .ps-chip.note { background: rgba(185,180,240,.25); color: #4B4599; }
 .or-ok span.n { background: rgba(185,180,240,.28); color: #4B4599; }
 .or-note.warn { color: #95601F; }
+
+/* ===== Step 4: mood and anxiety (PHQ-4) ===== */
+.mind-qs { display: grid; gap: 14px; }
+.mind-q { border: 1px solid #E6E2DA; border-radius: 14px; padding: 14px 16px 16px; margin: 0; background: #fff; }
+.mind-q legend { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 14.5px; color: #16151A; padding: 0 6px; }
+.mind-n { width: 22px; height: 22px; border-radius: 50%; background: rgba(26,156,147,.12); color: #147C75; font-size: 12px; display: inline-flex; align-items: center; justify-content: center; flex: none; }
+.mind-opts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 10px; }
+.mind-opt { position: relative; cursor: pointer; }
+.mind-opt input { position: absolute; opacity: 0; pointer-events: none; }
+.mind-opt span { display: flex; align-items: center; justify-content: center; text-align: center; min-height: 44px; padding: 8px 10px; border: 1.5px solid #E6E2DA; border-radius: 10px; font-size: 13px; font-weight: 600; color: #4A4852; transition: all .15s; }
+.mind-opt:hover span { border-color: #6FD3C6; }
+.mind-opt input:checked + span { border-color: #1A9C93; background: rgba(26,156,147,.08); color: #147C75; }
+.mind-opt input:focus-visible + span { outline: 2px solid #1A9C93; outline-offset: 2px; }
+.mind-privacy { font-size: 12.5px; color: #6B6872; margin: 14px 0 0; display: flex; gap: 6px; align-items: center; }
+.mind-hint { font-size: 13px; color: #B4442C; font-weight: 600; margin: 8px 0 0; }
+@media (max-width: 640px) { .mind-opts { grid-template-columns: repeat(2, 1fr); } }
+
+/* Results: mood card */
+.mind-body { border: 1px solid #E6E2DA; border-radius: 16px; padding: 18px 20px; background: #fff; }
+.mind-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.mind-cell { background: #F6F4EF; border-radius: 12px; padding: 12px 14px; }
+.mind-lab { font-size: 11.5px; text-transform: uppercase; letter-spacing: .06em; color: #6B6872; font-weight: 700; margin-bottom: 6px; }
+.mind-lvl { font-weight: 800; font-size: 15px; margin-right: 8px; }
+.mind-lvl.ok { color: #147C75; } .mind-lvl.mid { color: #B7791F; } .mind-lvl.hi { color: #B4442C; }
+.mind-sc { font-size: 12.5px; color: #6B6872; font-variant-numeric: tabular-nums; }
+.mind-msg { font-size: 14px; color: #2E2C33; line-height: 1.55; margin: 14px 0 0; }
+.mind-help { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-top: 14px; padding: 12px 14px; border-radius: 12px; background: rgba(185,180,240,.18); border: 1px solid rgba(185,180,240,.6); }
+.mind-help b { display: block; font-size: 14px; color: #16151A; }
+.mind-help span { font-size: 13px; color: #4A4852; }
+.mind-call { flex: none; background: #16151A; color: #fff; text-decoration: none; font-weight: 700; font-size: 13px; padding: 9px 14px; border-radius: 999px; }
+.mind-book { display: inline-flex; margin-top: 14px; }
+.mind-safety { font-size: 12px; color: #6B6872; margin: 14px 0 0; line-height: 1.5; }
+@media (max-width: 640px) { .mind-grid { grid-template-columns: 1fr; } .mind-help { flex-direction: column; align-items: flex-start; } }

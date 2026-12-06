@@ -22,7 +22,7 @@
   <meta name="twitter:title" content="CareMate, Know What to Prevent Next" />
   <meta name="twitter:description" content="Your personal prevention plan in 60 seconds: vaccines, screenings and check-ups, with an AI assistant that explains everything." />
   <meta name="twitter:image" content="{{ url_for('static', filename='img/logo-full.png', _external=True) }}" />
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css', v='d7-12') }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css', v='d7-13') }}" />
   <link rel="stylesheet" href="{{ url_for('static', filename='css/home-orb.css', v='20261206c') }}" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -224,7 +224,7 @@
 
     <div class="pillar-tile">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4a6 6 0 016 6c0 1.5-.5 2.5-1.2 3.6-.6.9-.8 1.6-.8 2.4v2h-8v-2c0-.8-.2-1.5-.8-2.4C6.5 12.5 6 11.5 6 10a6 6 0 016-6z"/><path d="M10 21h4"/></svg>
-      <div class="pillar-name">{{ 'Mental' if LANG == 'id' else 'Mind' }} <span class="pillar-soon">{{ 'segera' if LANG == 'id' else 'soon' }}</span></div>
+      <div class="pillar-name">{{ 'Mental' if LANG == 'id' else 'Mind' }}</div>
       <div class="pillar-desc">{{ 'Stres & kesehatan mental' if LANG == 'id' else 'Stress & mental wellbeing' }}</div>
     </div>
 
@@ -272,6 +272,11 @@
         <div class="step" data-step="3">
           <div class="step-circle">3</div>
           <span>{{ 'Perjalanan' if LANG == 'id' else 'Travel' }}</span>
+        </div>
+        <div class="step-line"></div>
+        <div class="step" data-step="4">
+          <div class="step-circle">4</div>
+          <span>{{ 'Mental' if LANG == 'id' else 'Mind' }}</span>
         </div>
       </div>
 
@@ -574,6 +579,57 @@
 
         <div class="step-nav">
           <button class="btn-back" onclick="goToStep(2)">← {{ 'Kembali' if LANG == 'id' else 'Back' }}</button>
+          <button class="btn-next" onclick="goToStep(4)">{{ 'Lanjut' if LANG == 'id' else 'Continue' }} →</button>
+        </div>
+      </div>
+
+      <!-- STEP 4: MIND (PHQ-4) -->
+      <div class="form-step hidden" id="step4">
+        <h3 class="step-title">{{ 'Kesehatan mental' if LANG == 'id' else 'Mood and anxiety' }}</h3>
+        <p class="step-desc">{{ 'Selama 2 minggu terakhir, seberapa sering Anda terganggu oleh hal berikut? Empat pertanyaan singkat dari PHQ-4, alat skrining yang dipakai dokter di seluruh dunia.' if LANG == 'id' else 'Over the last 2 weeks, how often have you been bothered by the following? Four short questions from the PHQ-4, a screening tool doctors use worldwide.' }}</p>
+        <div class="mind-qs" id="mindQs">
+          <fieldset class="mind-q">
+            <legend><span class="mind-n">1</span>{{ 'Merasa gugup, cemas, atau tegang' if LANG == 'id' else 'Feeling nervous, anxious or on edge' }}</legend>
+            <div class="mind-opts">
+              <label class="mind-opt"><input type="radio" name="phq1" value="0" /><span>{{ 'Tidak sama sekali' if LANG == 'id' else 'Not at all' }}</span></label>
+              <label class="mind-opt"><input type="radio" name="phq1" value="1" /><span>{{ 'Beberapa hari' if LANG == 'id' else 'Several days' }}</span></label>
+              <label class="mind-opt"><input type="radio" name="phq1" value="2" /><span>{{ 'Lebih dari separuh waktu' if LANG == 'id' else 'More than half the days' }}</span></label>
+              <label class="mind-opt"><input type="radio" name="phq1" value="3" /><span>{{ 'Hampir setiap hari' if LANG == 'id' else 'Nearly every day' }}</span></label>
+            </div>
+          </fieldset>
+          <fieldset class="mind-q">
+            <legend><span class="mind-n">2</span>{{ 'Tidak mampu menghentikan atau mengendalikan rasa khawatir' if LANG == 'id' else 'Not being able to stop or control worrying' }}</legend>
+            <div class="mind-opts">
+              <label class="mind-opt"><input type="radio" name="phq2" value="0" /><span>{{ 'Tidak sama sekali' if LANG == 'id' else 'Not at all' }}</span></label>
+              <label class="mind-opt"><input type="radio" name="phq2" value="1" /><span>{{ 'Beberapa hari' if LANG == 'id' else 'Several days' }}</span></label>
+              <label class="mind-opt"><input type="radio" name="phq2" value="2" /><span>{{ 'Lebih dari separuh waktu' if LANG == 'id' else 'More than half the days' }}</span></label>
+              <label class="mind-opt"><input type="radio" name="phq2" value="3" /><span>{{ 'Hampir setiap hari' if LANG == 'id' else 'Nearly every day' }}</span></label>
+            </div>
+          </fieldset>
+          <fieldset class="mind-q">
+            <legend><span class="mind-n">3</span>{{ 'Kurang berminat atau tidak senang melakukan sesuatu' if LANG == 'id' else 'Little interest or pleasure in doing things' }}</legend>
+            <div class="mind-opts">
+              <label class="mind-opt"><input type="radio" name="phq3" value="0" /><span>{{ 'Tidak sama sekali' if LANG == 'id' else 'Not at all' }}</span></label>
+              <label class="mind-opt"><input type="radio" name="phq3" value="1" /><span>{{ 'Beberapa hari' if LANG == 'id' else 'Several days' }}</span></label>
+              <label class="mind-opt"><input type="radio" name="phq3" value="2" /><span>{{ 'Lebih dari separuh waktu' if LANG == 'id' else 'More than half the days' }}</span></label>
+              <label class="mind-opt"><input type="radio" name="phq3" value="3" /><span>{{ 'Hampir setiap hari' if LANG == 'id' else 'Nearly every day' }}</span></label>
+            </div>
+          </fieldset>
+          <fieldset class="mind-q">
+            <legend><span class="mind-n">4</span>{{ 'Merasa sedih, murung, atau putus asa' if LANG == 'id' else 'Feeling down, depressed or hopeless' }}</legend>
+            <div class="mind-opts">
+              <label class="mind-opt"><input type="radio" name="phq4" value="0" /><span>{{ 'Tidak sama sekali' if LANG == 'id' else 'Not at all' }}</span></label>
+              <label class="mind-opt"><input type="radio" name="phq4" value="1" /><span>{{ 'Beberapa hari' if LANG == 'id' else 'Several days' }}</span></label>
+              <label class="mind-opt"><input type="radio" name="phq4" value="2" /><span>{{ 'Lebih dari separuh waktu' if LANG == 'id' else 'More than half the days' }}</span></label>
+              <label class="mind-opt"><input type="radio" name="phq4" value="3" /><span>{{ 'Hampir setiap hari' if LANG == 'id' else 'Nearly every day' }}</span></label>
+            </div>
+          </fieldset>
+        </div>
+        <p class="mind-privacy"><i class="ti ti-lock"></i> {{ 'Opsional dan privat. Ini skrining, bukan diagnosis. Lewati jika Anda tidak ingin menjawab.' if LANG == 'id' else 'Optional and private. This is a screen, not a diagnosis. Skip it if you prefer not to answer.' }}</p>
+        <p class="mind-hint" id="mindHint" style="display:none">{{ 'Jawab keempat pertanyaan untuk mendapat hasil, atau kosongkan semuanya untuk melewati.' if LANG == 'id' else 'Answer all four to get a result, or leave them all blank to skip.' }}</p>
+
+        <div class="step-nav">
+          <button class="btn-back" onclick="goToStep(3)">← {{ 'Kembali' if LANG == 'id' else 'Back' }}</button>
           <button class="btn-submit" onclick="submitAssessment()">
             <span class="btn-submit-text">{{ 'Lihat Hasil Saya' if LANG == 'id' else 'Get My Results' }}</span>
             <span class="btn-submit-icon"><i class="ti ti-microscope" style="color:var(--coral)"></i></span>
@@ -774,6 +830,6 @@ function scrollToAssessment() {
 }
 </script>
 
-<script src="{{ url_for('static', filename='js/main.js', v='d7-12') }}"></script>
+<script src="{{ url_for('static', filename='js/main.js', v='d7-13') }}"></script>
 </body>
 </html>

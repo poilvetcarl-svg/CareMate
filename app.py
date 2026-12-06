@@ -715,6 +715,10 @@ def calculate_risk_score(data):
         score += 3   # Outdated vaccination is an independent urgent risk factor
         factors.append({"factor": "No recent vaccinations", "points": 3, "icon": "💉"})
 
+    # Mood/anxiety screen: shown so it is acted on, never part of the vaccine-based score
+    if (data.get("mind") or {}).get("positive"):
+        factors.append({"factor": "Mood and anxiety: worth discussing", "points": 0, "icon": "🧠"})
+
     # Free-text conditions we could not map to a guideline category: shown, not scored
     for phrase in (data.get("conditions_other_unmatched") or [])[:5]:
         factors.append({"factor": f"Also reported: {phrase}", "points": 0, "icon": "📝"})
@@ -897,6 +901,9 @@ def get_recommended_screenings(data):
     results = []
 
     for s in SCREENING_DATA["screenings"]:
+        # Only when an answer elsewhere in the assessment calls for it (e.g. a positive mood screen)
+        if s.get("require_flag") and not data.get(s["require_flag"]):
+            continue
         # Sex gating
         if s.get("sex", "any") != "any" and s["sex"] != sex:
             continue
@@ -921,6 +928,21 @@ def get_recommended_screenings(data):
         span = (f"from age {s['age_min']}" if s["age_max"] >= 100
                 else f"aged {s['age_min']} to {s['age_max']}")
         reasons = []
+        if s.get("require_flag") == "mind_positive":
+            m = data.get("mind") or {}
+            parts = []
+            if m.get("dep_positive"):
+                parts.append("low mood")
+            if m.get("anx_positive"):
+                parts.append("anxiety")
+            results.append({
+                "key": s["key"], "name": s["name"], "why": s["why"],
+                "frequency": s["frequency"], "priority": s["priority"],
+                "icon": s["icon"], "sources": s["sources"],
+                "reasons": [f"Your answers to the mood and anxiety questions point to {' and '.join(parts) or 'stress'} "
+                            f"over the last two weeks. Talking to a professional helps."],
+            })
+            continue
         boost_hit = set(s.get("conditions_boost") or []) & conditions
         earlier = bool(boost_hit) and s.get("conditions_min_age") is not None and age < s["age_min"]
         if s.get("require_conditions"):
@@ -984,7 +1006,7 @@ def pwa_manifest():
 def pwa_service_worker():
     """Served from root so its scope covers the whole app."""
     sw = """
-const CACHE = 'caremate-v12';
+const CACHE = 'caremate-v13';
 const CORE = ['/', '/offline', '/static/css/style.css', '/static/img/logo-icon.png', '/static/img/favicon-192.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE).catch(() => {})).then(() => self.skipWaiting()));
@@ -3575,10 +3597,31 @@ def _validate_assessment(data):
     regions = data.get("travel_regions", [])
     if not isinstance(regions, list) or any(r not in VALID_REGIONS for r in regions):
         return "Unknown travel region"
+    mind = data.get("mind_answers")
+    if mind is not None and (not isinstance(mind, list) or len(mind) != 4
+                             or any(not isinstance(v, int) or isinstance(v, bool) or not 0 <= v <= 3 for v in mind)):
+        return "Mood answers must be four numbers from 0 to 3"
     other = data.get("conditions_other", "")
     if other is not None and (not isinstance(other, str) or len(other) > 300):
         return "Other conditions must be text of at most 300 characters"
     return None
+
+
+def _score_mind(data):
+    """PHQ-4: two anxiety items (GAD-2) and two mood items (PHQ-2), each 0-3, over the last two weeks.
+    A subscale of 3 or more is a positive screen (Kroenke et al., 2009). Not a diagnosis."""
+    a = data.get("mind_answers")
+    if not a:
+        return None
+    anx, dep = a[0] + a[1], a[2] + a[3]
+    total = anx + dep
+    level = "normal" if total <= 2 else "mild" if total <= 5 else "moderate" if total <= 8 else "severe"
+    mind = {"anxiety": anx, "mood": dep, "total": total, "level": level,
+            "anx_positive": anx >= 3, "dep_positive": dep >= 3}
+    mind["positive"] = mind["anx_positive"] or mind["dep_positive"]
+    data["mind"] = mind
+    data["mind_positive"] = mind["positive"]
+    return mind
 
 
 def _apply_other_conditions(data):
@@ -3631,6 +3674,7 @@ def recommend():
     if error:
         return jsonify({"error": error}), 400
     other_info = _apply_other_conditions(data)
+    mind = _score_mind(data)
     bmi = _bmi_info(data.get("height_cm"), data.get("weight_kg"))
     if bmi and bmi["high"] and "obesity" not in (data.get("conditions") or []):
         data["conditions"] = list(data.get("conditions") or []) + ["obesity"]
@@ -3662,6 +3706,13 @@ def recommend():
             conditions_text = ", ".join(data.get("conditions", [])) or "none reported"
             _other = (data.get("conditions_other") or "")[:200]
             other_note = f" (in their own words: {_other})" if _other else ""
+            _m = data.get("mind") or {}
+            mind_note = ""
+            if _m.get("positive"):
+                mind_note = ("\n- Mood check (PHQ-4): positive screen for "
+                             + " and ".join(x for x, on in (("low mood", _m.get("dep_positive")), ("anxiety", _m.get("anx_positive"))) if on)
+                             + ". Acknowledge this kindly in one sentence and encourage talking to a psychologist or doctor. "
+                               "Do not diagnose.")
             travel_text = ", ".join(data.get("travel_regions", [])) or "no international travel"
             vaccine_names = ", ".join([v["name"] for v in vaccines[:6]])
             screening_names = ", ".join([s["name"] for s in screenings[:4]]) or "none specific"
@@ -3671,7 +3722,7 @@ def recommend():
 - Medical conditions: {conditions_text}{other_note}{" (they are not sure about other conditions: gently suggest confirming at their next MCU or GP visit)" if data.get("conditions_unsure") else ""}
 - Pregnancy: {data.get('pregnant', 'no')}
 - Travel plans: {travel_text}
-- Prevention Score: {risk['prevention_score']}/100 ({risk['prevention_label']})
+- Prevention Score: {risk['prevention_score']}/100 ({risk['prevention_label']}){mind_note}
 - Vaccines they need: {vaccine_names}
 - Health checks due at their age: {screening_names}
 
@@ -3718,6 +3769,7 @@ Write a personal, warm 3-4 sentence message directly to this patient, like a doc
         "ai_summary": ai_summary,
         "total_vaccines": len(vaccines),
         "conditions_other": other_info,
+        "mind": mind,
     })
 
 
