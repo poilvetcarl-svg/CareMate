@@ -1006,7 +1006,7 @@ def pwa_manifest():
 def pwa_service_worker():
     """Served from root so its scope covers the whole app."""
     sw = """
-const CACHE = 'caremate-v17';
+const CACHE = 'caremate-v18';
 const CORE = ['/', '/offline', '/static/css/style.css', '/static/img/logo-icon.png', '/static/img/favicon-192.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE).catch(() => {})).then(() => self.skipWaiting()));
@@ -3338,8 +3338,8 @@ def admin_metrics():
 @login_required
 def book_clinic():
     clinic_id    = int(request.form.get("clinic_id", 0))
-    vaccine_key  = request.form.get("vaccine_key", "")
-    vaccine_name = request.form.get("vaccine_name", "").strip()
+    vaccine_key  = request.form.get("vaccine_key", "")[:50]
+    vaccine_name = request.form.get("vaccine_name", "").strip()[:120]
     appt_str     = request.form.get("appointment_date", "")
     notes        = request.form.get("notes", "").strip() or None
 

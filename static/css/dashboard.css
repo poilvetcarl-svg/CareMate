@@ -1158,3 +1158,18 @@
 .lab-del-test:hover { background: #FFF1EC; }
 .lab-del-one { background: none; border: none; color: var(--text-muted, #6B6872); font-size: 15px; cursor: pointer; padding: 4px 6px; border-radius: 8px; }
 .lab-del-one:hover { color: #B4442C; background: #FFF1EC; }
+
+/* Lab panel: next step and bookable follow-up tests */
+.lab-next { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; padding: 14px; background: var(--bg-card, #fff); border-bottom: 1px solid var(--border, #E6E2DA); }
+.lab-next-text { flex: 1; min-width: 220px; }
+.lab-next-text b { display: block; font-size: 14px; color: var(--text-primary, #16151A); }
+.lab-next-text span { display: block; font-size: 12.5px; color: var(--text-secondary, #4A4852); margin-top: 3px; line-height: 1.5; }
+.lab-next-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.lab-next-book, .lab-next-ai { display: inline-flex; align-items: center; gap: 6px; font: inherit; font-size: 13px; font-weight: 700; padding: 9px 14px; border-radius: 999px; cursor: pointer; text-decoration: none; white-space: nowrap; }
+.lab-next-book { background: #16151A; color: #fff; border: 1px solid #16151A; }
+.lab-next-book:hover { background: #2A2930; }
+.lab-next-ai { background: #fff; color: #147C75; border: 1px solid #BFE5E0; }
+.lab-next-ai:hover { background: rgba(26,156,147,.06); }
+.lab-fu { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 9px 10px; border-radius: 8px; background: var(--bg-secondary, #F6F4EF); margin-bottom: 7px; }
+.lab-fu-book { flex: none; font-size: 12.5px; font-weight: 700; color: #147C75; text-decoration: none; padding: 6px 11px; border: 1px solid #BFE5E0; border-radius: 999px; background: #fff; white-space: nowrap; }
+.lab-fu-book:hover { background: rgba(26,156,147,.06); }

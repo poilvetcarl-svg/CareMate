@@ -4,8 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>My Dashboard, CareMate</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css', v='d7-16') }}" />
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css', v='d7-16') }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css', v='d7-17') }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css', v='d7-17') }}" />
   <link href="https://cdnjs.cloudflare.com/ajax/libs/tabler-icons/3.35.0/tabler-icons-outline.min.css" rel="stylesheet" />
   {% include "_pwa_head.html" %}
 </head>
@@ -535,9 +535,20 @@
               <div style="font-size:12px;color:#b45309" id="labRecoSubtitle"></div>
             </div>
           </div>
+          <div class="lab-next" id="labNext">
+            <div class="lab-next-text">
+              <b id="labNextTitle">See a doctor about these results</b>
+              <span id="labNextSub">A GP or internist (Sp.PD) can explain what they mean and order the follow-up tests below. Bring your lab report.</span>
+            </div>
+            <div class="lab-next-actions">
+              <a class="lab-next-book" href="/clinics?book=consult:lab_review"><i class="ti ti-calendar-plus"></i> Book a doctor visit</a>
+              <button type="button" class="lab-next-ai" onclick="startLabTeleconsult()"><i class="ti ti-message-circle"></i> Discuss with the AI assistant first</button>
+            </div>
+          </div>
           <div id="labFlagsList" style="padding:10px 14px 0;background:var(--bg-card)"></div>
           <div id="labFollowUpSection" style="display:none;padding:0 14px 10px;background:var(--bg-card)">
-            <div style="font-size:11px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:.05em;margin:10px 0 7px">Recommended Follow-up Tests</div>
+            <div style="font-size:11px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:.05em;margin:10px 0 3px">Recommended Follow-up Tests</div>
+            <div style="font-size:12px;color:var(--text-muted);margin-bottom:8px">Usually ordered by your doctor at the visit. You can also book them directly at a lab such as Prodia, Pramita or Kimia Farma.</div>
             <div id="labFollowUpList"></div>
           </div>
           <div id="labVaccineSection" style="display:none;padding:0 14px 10px;background:var(--bg-card)">
@@ -876,6 +887,14 @@ let _labRecoData = null;
     document.getElementById('labRecoSubtitle').textContent =
       `${data.flags.length} result${data.flags.length>1?'s':''} flagged, see recommended next steps below`;
 
+    const nextSub = {
+      urgent: 'Some values are far outside the normal range. Please see a doctor in the next few days, and go to an IGD (emergency room) if you have fever, bleeding, shortness of breath or feel very unwell. Bring your lab report.',
+      soon: 'A GP or internist (Sp.PD) can explain these results and order the follow-up tests below. Aim to see one in the next couple of weeks.',
+      check: 'Nothing urgent. Mention these results at your next doctor visit.',
+    };
+    document.getElementById('labNextSub').textContent = nextSub[topUrgency];
+    if (topUrgency === 'urgent') document.getElementById('labNextTitle').textContent = 'See a doctor in the next few days';
+
     if (topUrgency === 'urgent') {
       document.getElementById('labRecoPanelHeader').style.background = 'linear-gradient(135deg,#fef2f2,#fee2e2)';
     } else if (topUrgency === 'check') {
@@ -909,10 +928,15 @@ let _labRecoData = null;
       const list = document.getElementById('labFollowUpList');
       data.follow_up_tests.forEach(ft => {
         const div = document.createElement('div');
-        div.style.cssText = 'padding:8px 10px;border-radius:8px;background:var(--bg-secondary);margin-bottom:7px';
+        div.className = 'lab-fu';
+        const slug = ft.name.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 40);
+        const href = `/clinics?book=${encodeURIComponent('lab:' + slug)}&name=${encodeURIComponent(ft.name)}`;
         div.innerHTML = `
-          <div style="font-size:13px;font-weight:600;color:var(--text-primary)">${ft.name}</div>
-          <div style="font-size:12px;color:var(--text-muted);margin-top:2px">${ft.reason}</div>`;
+          <div style="min-width:0">
+            <div style="font-size:13px;font-weight:600;color:var(--text-primary)">${ft.name}</div>
+            <div style="font-size:12px;color:var(--text-muted);margin-top:2px">${ft.reason}</div>
+          </div>
+          <a class="lab-fu-book" href="${href}">Book test →</a>`;
         list.appendChild(div);
       });
     }

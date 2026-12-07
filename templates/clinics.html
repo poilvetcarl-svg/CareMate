@@ -7,8 +7,8 @@
   <link rel="apple-touch-icon" href="/static/img/favicon-192.png" />
   <title>Find a Clinic, CareMate</title>
   <meta name="description" content="Find verified vaccination clinics across Jakarta with live availability, transparent pricing and instant booking." />
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css', v='d7-16') }}" />
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css', v='d7-16') }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css', v='d7-17') }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css', v='d7-17') }}" />
   <link href="https://cdnjs.cloudflare.com/ajax/libs/tabler-icons/3.35.0/tabler-icons-outline.min.css" rel="stylesheet" />
   {% include "_pwa_head.html" %}
 </head>
@@ -214,6 +214,9 @@
           <option value="{{ key }}" data-name="{{ vac.name }}">{{ vac.name }}</option>
           {% endfor %}
           </optgroup>
+          <optgroup label="{{ 'Konsultasi' if LANG == 'id' else 'Consultations' }}" id="optConsult">
+          <option value="consult:lab_review" data-name="{{ 'Kunjungan dokter: tinjau hasil lab (dokter umum atau Sp.PD)' if LANG == 'id' else 'Doctor visit: review my lab results (GP or internist)' }}">{{ 'Kunjungan dokter: tinjau hasil lab' if LANG == 'id' else 'Doctor visit: review my lab results' }}</option>
+          </optgroup>
           <optgroup label="{{ 'Cek kesehatan' if LANG == 'id' else 'Health checks' }}">
           {% for sc in screenings %}
           <option value="check:{{ sc.key }}" data-name="{{ sc.name }}">{{ sc.name }}</option>
@@ -287,9 +290,19 @@ function openBookingModal(clinicId, clinicName) {
 
 // Arriving from the results page with ?book=<key>: preselect the service and say what to do next
 (function () {
-  const want = new URLSearchParams(location.search).get('book');
+  const params = new URLSearchParams(location.search);
+  const want = params.get('book');
   if (!want) return;
   const sel = document.getElementById('bookVaccineKey');
+  // Follow-up lab tests come from the lab panel with their name: add them as a one-off option
+  if (sel && /^lab:[a-z0-9_]{1,40}$/.test(want) && params.get('name')) {
+    const nm = params.get('name').slice(0, 100);
+    const grp = document.createElement('optgroup');
+    grp.label = '{{ "Tes lab" if LANG == "id" else "Lab tests" }}';
+    const o = document.createElement('option');
+    o.value = want; o.dataset.name = nm; o.textContent = nm;
+    grp.appendChild(o); sel.appendChild(grp);
+  }
   const opt = sel && [...sel.options].find(o => o.value === want);
   if (!opt) return;
   sel.value = want;
@@ -305,12 +318,22 @@ function openBookingModal(clinicId, clinicName) {
   window.addEventListener('DOMContentLoaded', () => {
     if (typeof chooseMode !== 'function') return;
     if (want === 'check:mental_health') window.PSYCH_ONLY = true;
+    // Lab tests: labs and hospitals. Doctor visit: hospitals and Kimia Farma clinics.
+    if (want.startsWith('lab:')) window.ONLY_NETWORKS = ['Prodia', 'Pramita', 'Kimia Farma', 'RSPI', 'Mayapada', 'Siloam'];
+    if (want === 'consult:lab_review') window.ONLY_NETWORKS = ['RSPI', 'Mayapada', 'Siloam', 'Kimia Farma'];
+    if (want.startsWith('lab:') || want.startsWith('consult:')) document.getElementById('vaccineFilter')?.classList.add('hidden');
     chooseMode('clinic');
     if (want === 'check:mental_health') {
       document.querySelector('.clinics-title').textContent = '{{ "Psikolog dan psikiater" if LANG == "id" else "Psychologists and psychiatrists" }}';
       document.querySelector('.clinics-subtitle').textContent = '{{ "Rumah sakit dengan klinik psikologi dan psikiatri, serta pilihan gratis dengan BPJS di bawah." if LANG == "id" else "Hospitals with a psychology and psychiatry clinic, plus free options with BPJS below." }}';
       document.getElementById('psychFree')?.classList.remove('hidden');
       document.getElementById('vaccineFilter')?.closest('select, div')?.classList.add('hidden');
+    } else if (want === 'consult:lab_review') {
+      document.querySelector('.clinics-title').textContent = '{{ "Kunjungan dokter untuk hasil lab Anda" if LANG == "id" else "Doctor visit for your lab results" }}';
+      document.querySelector('.clinics-subtitle').textContent = '{{ "Pilih rumah sakit atau klinik, lalu tekan Pesan. Minta dokter umum atau spesialis penyakit dalam (Sp.PD), dan bawa laporan lab Anda." if LANG == "id" else "Pick a hospital or clinic, then press Book. Ask for a GP or an internist (Sp.PD), and bring your lab report." }}';
+    } else if (want.startsWith('lab:')) {
+      document.querySelector('.clinics-title').textContent = '{{ "Lab dan klinik terdekat" if LANG == "id" else "Labs and clinics near you" }}';
+      document.querySelector('.clinics-subtitle').textContent = '{{ "Lab ini bisa menjalankan tes lanjutan Anda. Beberapa tes memerlukan surat pengantar dokter; telepon dulu jika ragu." if LANG == "id" else "These labs can run your follow-up test. Some tests need a doctor\u2019s referral, so call ahead if unsure." }}';
     } else if (want.startsWith('check:')) {
       document.querySelector('.clinics-title').textContent = '{{ "Klinik dan lab terdekat" if LANG == "id" else "Clinics and labs near you" }}';
       document.querySelector('.clinics-subtitle').textContent = '{{ "Klinik ini bisa melakukan cek kesehatan Anda. Izinkan lokasi untuk mengurutkan dari yang terdekat." if LANG == "id" else "Clinics that can run your health check. Allow location access to sort by distance." }}';
@@ -351,6 +374,7 @@ function chooseMode(mode) {
 function resetMode() {
   currentMode = null;
   window.PSYCH_ONLY = false;
+  window.ONLY_NETWORKS = null;
   document.getElementById('psychFree')?.classList.add('hidden');
   document.getElementById('vaccineFilter')?.classList.remove('hidden');
   document.getElementById('modeChooser').classList.remove('hidden');
@@ -369,7 +393,8 @@ function filterClinics() {
     const nameMatch = !q || card.dataset.name.toLowerCase().includes(q);
     const vaxMatch  = !vax || (card.dataset.vaccines && card.dataset.vaccines.includes(vax));
     const psychMatch = !window.PSYCH_ONLY || card.dataset.psych === 'true';
-    card.style.display = (modeMatch && nameMatch && vaxMatch && psychMatch) ? '' : 'none';
+    const netMatch = !window.ONLY_NETWORKS || window.ONLY_NETWORKS.some(n => card.dataset.name.includes(n));
+    card.style.display = (modeMatch && nameMatch && vaxMatch && psychMatch && netMatch) ? '' : 'none';
   });
 }
 

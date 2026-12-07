@@ -106,3 +106,26 @@ def test_daily_cap_is_fair_use_not_paywall(app, client, setup):
     r = client.post("/labs/upload", data={})
     assert r.headers["Location"].endswith("/dashboard#labs")
     assert "/premium" not in r.headers["Location"]
+
+
+# ── Follow-up booking from the lab panel ──
+from models import Booking, Clinic  # noqa: E402
+
+
+def test_clinics_offers_lab_review_consult(client):
+    html = client.get("/clinics?book=consult:lab_review").get_data(as_text=True)
+    assert 'value="consult:lab_review"' in html
+
+
+def test_book_followup_lab_test(app, client, setup):
+    _login(client)
+    with app.app_context():
+        cid = Clinic.query.first().id
+    long_name = "Serum Ferritin " + "x" * 200
+    r = client.post("/clinics/book", data={"clinic_id": cid, "vaccine_key": "lab:serum_ferritin" + "y" * 60,
+                                           "vaccine_name": long_name, "appointment_date": "2026-12-20T09:00"})
+    assert r.status_code == 302
+    with app.app_context():
+        b = Booking.query.filter_by(user_id=setup["me"]).order_by(Booking.id.desc()).first()
+        assert b.vaccine_key.startswith("lab:serum_ferritin") and len(b.vaccine_key) <= 50
+        assert b.vaccine_name.startswith("Serum Ferritin") and len(b.vaccine_name) <= 120
