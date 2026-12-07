@@ -338,13 +338,6 @@
                 <span>{{ 'Perempuan' if LANG == 'id' else 'Female' }}</span>
               </div>
             </label>
-            <label class="option-card">
-              <input type="radio" name="sex" value="other" />
-              <div class="option-content">
-                <span class="option-icon"><i class="ti ti-gender-bigender"></i></span>
-                <span>{{ 'Lainnya' if LANG == 'id' else 'Other' }}</span>
-              </div>
-            </label>
           </div>
           <p id="sexHint" style="display:none;font-size:12px;color:#ef4444;margin-top:6px;font-weight:600">
             <i class="ti ti-alert-triangle" style="color:var(--coral)"></i> {{ 'Silakan pilih jenis kelamin untuk melanjutkan.' if LANG == 'id' else 'Please select a biological sex to continue.' }}
