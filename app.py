@@ -1006,7 +1006,7 @@ def pwa_manifest():
 def pwa_service_worker():
     """Served from root so its scope covers the whole app."""
     sw = """
-const CACHE = 'caremate-v15';
+const CACHE = 'caremate-v16';
 const CORE = ['/', '/offline', '/static/css/style.css', '/static/img/logo-icon.png', '/static/img/favicon-192.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE).catch(() => {})).then(() => self.skipWaiting()));
@@ -1944,6 +1944,14 @@ def upload_lab_photo():
     return redirect(url_for("dashboard"))
 
 
+def _lab_back():
+    """Return to the page the delete came from (dashboard or records), same site only."""
+    nxt = request.form.get("next", "")
+    if nxt in ("/dashboard", "/dashboard/records"):
+        return redirect(nxt + "#labs")
+    return redirect(url_for("dashboard") + "#labs")
+
+
 @app.route("/labs/delete/<int:lab_id>", methods=["POST"])
 @login_required
 def delete_lab_result(lab_id):
@@ -1951,7 +1959,20 @@ def delete_lab_result(lab_id):
     if row:
         db.session.delete(row)
         db.session.commit()
-    return redirect(url_for("dashboard"))
+    return _lab_back()
+
+
+@app.route("/labs/delete-test/<day>", methods=["POST"])
+@login_required
+def delete_lab_test(day):
+    """Delete every result of one lab test (all values taken on that date)."""
+    try:
+        d = datetime.strptime(day, "%Y-%m-%d").date()
+    except ValueError:
+        return _lab_back()
+    n = LabResult.query.filter_by(user_id=current_user.id, date_taken=d).delete(synchronize_session=False)
+    db.session.commit()
+    return _lab_back()
 
 
 @app.route("/api/labs/recommendations")

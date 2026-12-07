@@ -4,8 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>My Dashboard, CareMate</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css', v='d7-15') }}" />
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css', v='d7-15') }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css', v='d7-16') }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css', v='d7-16') }}" />
   <link href="https://cdnjs.cloudflare.com/ajax/libs/tabler-icons/3.35.0/tabler-icons-outline.min.css" rel="stylesheet" />
   {% include "_pwa_head.html" %}
 </head>
@@ -472,7 +472,7 @@
       </div>
 
       <!-- LAB RESULTS, photo upload or manual entry -->
-      <div class="dash-card" style="margin-bottom:20px">
+      <div class="dash-card" id="labs" style="margin-bottom:20px">
         <div class="dash-card-header">
           <div class="dash-card-title">Lab Results</div>
           <div style="display:flex;gap:8px">
@@ -547,7 +547,16 @@
         </div>
 
         <div>
-          {% for lab in lab_results %}
+          {% for grp in lab_results|groupby('date_taken')|reverse %}
+          <div class="lab-test-head">
+            <div><b>{{ 'Lab test' }} · {{ grp.grouper.strftime('%d %b %Y') }}</b><span>{{ grp.list|length }} result{{ 's' if grp.list|length != 1 }}</span></div>
+            <form method="POST" action="/labs/delete-test/{{ grp.grouper.isoformat() }}" onsubmit="return confirm(this.dataset.msg)" data-msg="Delete the whole lab test of {{ grp.grouper.strftime('%d %b %Y') }} ({{ grp.list|length }} result{{ 's' if grp.list|length != 1 }})? This cannot be undone.">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="next" value="/dashboard">
+              <button type="submit" class="lab-del-test"><i class="ti ti-trash"></i> Delete this test</button>
+            </form>
+          </div>
+          {% for lab in grp.list %}
           {% set ref = lab_reference.get(lab.test_key) if lab.test_key else None %}
           <div style="border-bottom:1px solid var(--border)">
             <div style="display:flex;align-items:center;gap:12px;padding:9px 0">
@@ -564,9 +573,10 @@
               <span style="font-size:10.5px;font-weight:700;padding:2px 10px;border-radius:20px;background:rgba(16,185,129,0.1);color:#059669">IN RANGE</span>
               {% endif %}
               <span style="font-size:11px;color:var(--text-muted);white-space:nowrap">{{ lab.date_taken.strftime('%d %b %Y') }}{% if lab.source == 'photo' %} · <i class="ti ti-camera" style="vertical-align:-1px"></i>{% endif %}</span>
-              <form method="POST" action="/labs/delete/{{ lab.id }}">
+              <form method="POST" action="/labs/delete/{{ lab.id }}" onsubmit="return confirm(this.dataset.msg)" data-msg="Delete {{ lab.test_name }} ({{ lab.value }} {{ lab.unit }})? This cannot be undone.">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                <button type="submit" style="background:none;border:none;color:var(--text-muted);font-size:13px;cursor:pointer" title="Delete"><i class="ti ti-x"></i></button>
+                <input type="hidden" name="next" value="/dashboard">
+                <button type="submit" class="lab-del-one" title="Delete this result" aria-label="Delete {{ lab.test_name }}"><i class="ti ti-trash"></i></button>
               </form>
             </div>
             {% if ref %}
@@ -588,6 +598,7 @@
             </div>
             {% endif %}
           </div>
+          {% endfor %}
           {% endfor %}
         </div>
         <p style="font-size:11px;color:var(--text-muted);margin-top:10px">
