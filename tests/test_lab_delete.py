@@ -79,3 +79,30 @@ def test_dashboard_groups_by_test(app, client, setup):
     html = client.get("/dashboard").get_data(as_text=True)
     assert html.count("Delete this test") == 2 and "06 Dec 2026" in html
     assert client.get("/dashboard/records").get_data(as_text=True).count("Delete this test") == 2
+
+
+# ── Lab photo upload is free ──
+from models import Event  # noqa: E402
+
+
+def _photo_events(app, uid, n):
+    with app.app_context():
+        Event.query.filter_by(name="lab_photo", user_id=uid).delete()
+        db.session.add_all([Event(name="lab_photo", user_id=uid) for _ in range(n)])
+        db.session.commit()
+
+
+def test_second_lab_photo_is_not_paywalled(app, client, setup):
+    _photo_events(app, setup["me"], 1)
+    _login(client)
+    r = client.post("/labs/upload", data={})
+    assert "/premium" not in r.headers["Location"]
+
+
+def test_daily_cap_is_fair_use_not_paywall(app, client, setup):
+    from app import LAB_PHOTOS_PER_DAY
+    _photo_events(app, setup["me"], LAB_PHOTOS_PER_DAY)
+    _login(client)
+    r = client.post("/labs/upload", data={})
+    assert r.headers["Location"].endswith("/dashboard#labs")
+    assert "/premium" not in r.headers["Location"]

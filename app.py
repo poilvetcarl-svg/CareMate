@@ -1006,7 +1006,7 @@ def pwa_manifest():
 def pwa_service_worker():
     """Served from root so its scope covers the whole app."""
     sw = """
-const CACHE = 'caremate-v16';
+const CACHE = 'caremate-v17';
 const CORE = ['/', '/offline', '/static/css/style.css', '/static/img/logo-icon.png', '/static/img/favicon-192.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE).catch(() => {})).then(() => self.skipWaiting()));
@@ -1870,16 +1870,21 @@ def add_lab_result():
     return redirect(url_for("dashboard"))
 
 
+LAB_PHOTOS_PER_DAY = 10
+
+
 @app.route("/labs/upload", methods=["POST"])
 @login_required
 def upload_lab_photo():
-    if not is_plus(current_user):
-        used = Event.query.filter_by(name="lab_photo", user_id=current_user.id).count()
-        if used >= 1:
-            flash("Foto lab gratis Anda sudah terpakai. CareMate+ membuatnya tanpa batas, atau tambahkan hasil secara manual."
-                  if session.get("lang", DEFAULT_LANG) == "id" else
-                  "You've used your free lab photo. CareMate+ makes it unlimited, or you can add results manually.", "error")
-            return redirect(url_for("premium"))
+    # Free for everyone. A daily cap, the same on every plan, only guards against abuse of the AI reader.
+    since = datetime.utcnow() - timedelta(days=1)
+    used_today = Event.query.filter(Event.name == "lab_photo", Event.user_id == current_user.id,
+                                    Event.created_at >= since).count()
+    if used_today >= LAB_PHOTOS_PER_DAY:
+        flash(f"Anda sudah mengunggah {LAB_PHOTOS_PER_DAY} foto lab dalam 24 jam terakhir. Coba lagi besok, atau tambahkan hasil secara manual."
+              if session.get("lang", DEFAULT_LANG) == "id" else
+              f"You've uploaded {LAB_PHOTOS_PER_DAY} lab photos in the last 24 hours. Try again tomorrow, or add results manually.", "error")
+        return redirect(url_for("dashboard") + "#labs")
     if not client:
         flash("AI extraction needs an OpenAI key, you can still add results manually.", "error")
         return redirect(url_for("dashboard"))
