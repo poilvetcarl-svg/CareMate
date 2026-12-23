@@ -15,14 +15,14 @@ def verify_url(record):
     return f"{BASE_URL}/verify/{record.verify_token}"
 
 
-def generate_certificate_pdf(record, user) -> bytes:
+def generate_certificate_pdf(record) -> bytes:
     """Return raw PDF bytes for a vaccination certificate."""
 
     cert_id = f"CM-{record.id:06d}"
-    return bytes(_build_pdf(record, user, cert_id, verify_url(record)).output())
+    return bytes(_build_pdf(record, cert_id, verify_url(record)).output())
 
 
-def _build_pdf(record, user, cert_id, url):
+def _build_pdf(record, cert_id, url):
     W, H = 297, 210   # A4 landscape mm
 
     pdf = FPDF(orientation="L", unit="mm", format="A4")
@@ -47,7 +47,7 @@ def _build_pdf(record, user, cert_id, url):
     pdf.set_text_color(255, 255, 255)
     pdf.set_font("Helvetica", "B", 16)
     pdf.set_xy(18, 12)
-    pdf.cell(0, 8, "CareMate  |  Vaccination Certificate", ln=False)
+    pdf.cell(0, 8, "CareMate  |  Vaccination Record", ln=False)
 
     pdf.set_font("Helvetica", "", 9)
     pdf.set_xy(18, 21)
@@ -57,16 +57,16 @@ def _build_pdf(record, user, cert_id, url):
     pdf.set_text_color(5, 100, 70)
     pdf.set_font("Helvetica", "B", 26)
     pdf.set_xy(0, 40)
-    pdf.cell(W, 12, "CERTIFICATE OF VACCINATION", align="C", ln=True)
+    pdf.cell(W, 12, "PERSONAL VACCINATION RECORD", align="C", ln=True)
 
     pdf.set_text_color(120, 120, 120)
     pdf.set_font("Helvetica", "", 10)
     pdf.set_xy(0, 53)
-    pdf.cell(W, 6, "This is to certify that the following individual has received a vaccination",
+    pdf.cell(W, 6, "Entered in CareMate by the account holder for the following person",
              align="C", ln=True)
 
     # ── Name ─────────────────────────────────────────────────────────────────
-    name = (user.name or "Unknown").upper()
+    name = (record.person_name or "Unknown").upper()
     pdf.set_text_color(20, 20, 20)
     pdf.set_font("Helvetica", "B", 22)
     pdf.set_xy(0, 62)
@@ -139,26 +139,26 @@ def _build_pdf(record, user, cert_id, url):
     pdf.set_font("Helvetica", "", 8)
     pdf.set_xy(box_x + 6, box_y + 64)
     pdf.cell(box_w - 12, 5,
-             f"Certificate ID: {cert_id}   |   Issued: {_date.today().strftime('%d %B %Y')}")
+             f"Record ID: {cert_id}   |   Issued: {_date.today().strftime('%d %B %Y')}")
 
     # ── QR code ──────────────────────────────────────────────────────────────
-    qr_x, qr_y, qr_size = W - 60, 82, 42
+    qr_x, qr_y, qr_size = W - 55, 82, 42
     _draw_qr(pdf, url, qr_x, qr_y, qr_size)
     pdf.set_text_color(120, 120, 120)
     pdf.set_font("Helvetica", "", 7)
     pdf.set_xy(qr_x - 2, qr_y + qr_size + 2)
-    pdf.cell(qr_size + 4, 4, "Scan to verify", align="C")
+    pdf.cell(qr_size + 4, 4, "Scan to compare", align="C")
 
     # ── Official seal text ───────────────────────────────────────────────────
     pdf.set_text_color(5, 100, 70)
     pdf.set_font("Helvetica", "B", 9)
     pdf.set_xy(30, 168)
-    pdf.cell(100, 5, "Verified by CareMate Health Platform")
+    pdf.cell(100, 5, "Self-reported, not checked by CareMate or a clinic")
     pdf.set_text_color(140, 140, 140)
     pdf.set_font("Helvetica", "", 8)
     pdf.set_xy(30, 174)
     pdf.cell(200, 4,
-             "This certificate is generated automatically based on self-reported vaccination records. "
+             "The QR code only confirms that this page matches the record saved in CareMate. "
              "It does not replace official government vaccination cards.")
 
     # ── Footer band ──────────────────────────────────────────────────────────
@@ -168,8 +168,8 @@ def _build_pdf(record, user, cert_id, url):
     pdf.set_font("Helvetica", "", 8)
     pdf.set_xy(18, H - 17)
     pdf.cell(W - 36, 6,
-             f"Verify online: {url.split('://')[-1]}   |   "
-             f"© 2025 CareMate   |   For informational purposes only",
+             f"Compare online: {url.split('://')[-1]}   |   "
+             f"© {_date.today().year} CareMate   |   For informational purposes only",
              align="C")
 
     return pdf

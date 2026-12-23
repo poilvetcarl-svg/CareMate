@@ -280,6 +280,13 @@ class VaccinationRecord(db.Model):
     verify_token   = db.Column(db.String(32), unique=True, index=True)  # public /verify link, set on first certificate download
     created_at     = db.Column(db.DateTime,    default=datetime.utcnow)
 
+    @property
+    def person_name(self):
+        """Who received the dose: the child for family records, otherwise the account holder."""
+        if self.child_id:
+            return self.child.name if self.child else None
+        return self.user.name if self.user else None
+
 
 # ── VACCINE REMINDER ──────────────────────────────────────────────────────────
 class VaccineReminder(db.Model):

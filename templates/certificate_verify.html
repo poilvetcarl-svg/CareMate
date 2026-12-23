@@ -4,7 +4,7 @@
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
   <meta name="robots" content="noindex, nofollow"/>
-  <title>Verify Certificate, CareMate</title>
+  <title>Vaccination Record, CareMate</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css', v='d7-17') }}"/>
   <style>
     body { min-height:100vh; background:var(--bg-secondary); display:flex; align-items:center; justify-content:center; padding:24px; }
@@ -23,12 +23,12 @@
   {% if record %}
   <div class="verify-header" style="background:rgba(5,150,105,0.06);border-bottom:1px solid var(--border)">
     <div style="font-size:48px;margin-bottom:8px"><i class="ti ti-circle-check" style="color:var(--coral)"></i></div>
-    <div style="font-size:20px;font-weight:900;color:var(--accent)">Certificate Verified</div>
-    <div style="font-size:13px;color:var(--text-muted);margin-top:4px">This certificate matches a record in CareMate. Check that the details below match the paper.</div>
+    <div style="font-size:20px;font-weight:900;color:var(--accent)">Matching record found</div>
+    <div style="font-size:13px;color:var(--text-muted);margin-top:4px">This link matches a record saved in CareMate. Check that the details below match the paper.</div>
   </div>
   <div class="verify-body" style="margin-top:20px">
     <div class="info-row">
-      <span class="info-label">Certificate ID</span>
+      <span class="info-label">Record ID</span>
       <span class="info-value">CM-{{ '%06d' % record.id }}</span>
     </div>
     <div class="info-row">
@@ -48,18 +48,18 @@
       <span class="info-value">{{ record.date_given.strftime('%d %B %Y') }}</span>
     </div>
     <div class="info-row">
-      <span class="info-label">Issued by</span>
-      <span class="info-value">CareMate Health Platform</span>
+      <span class="info-label">Source</span>
+      <span class="info-value">Entered by the user</span>
     </div>
     <div style="margin-top:20px;padding:12px;background:rgba(245,158,11,0.06);border:1px solid rgba(245,158,11,0.2);border-radius:10px;font-size:12px;color:#92400e">
-      <i class="ti ti-alert-triangle" style="color:var(--coral)"></i> This certificate is based on self-reported data and does not replace an official government vaccination card.
+      <i class="ti ti-alert-triangle" style="color:var(--coral)"></i> This is self-reported. CareMate has not checked it with a clinic, and it does not replace an official government vaccination card.
     </div>
   </div>
   {% else %}
   <div class="verify-header" style="background:rgba(239,68,68,0.05);border-bottom:1px solid var(--border)">
     <div style="font-size:48px;margin-bottom:8px"><i class="ti ti-x" style="color:var(--coral)"></i></div>
-    <div style="font-size:20px;font-weight:900;color:#dc2626">Certificate Not Found</div>
-    <div style="font-size:13px;color:var(--text-muted);margin-top:4px">This link does not match any certificate. If the certificate is an older one, ask its owner to download it again from CareMate.</div>
+    <div style="font-size:20px;font-weight:900;color:#dc2626">Record Not Found</div>
+    <div style="font-size:13px;color:var(--text-muted);margin-top:4px">This link does not match any record. If the document is an older one, ask its owner to download it again from CareMate.</div>
   </div>
   {% endif %}
   <div style="padding:16px 32px;text-align:center;border-top:1px solid var(--border)">

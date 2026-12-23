@@ -48,7 +48,7 @@ def build_reminder_message(vaccine_name: str, user_name: str, days_until: int) -
         f"Halo {name_str},\n\n"
         f"Waktunya vaksin *{vaccine_name}*, jadwal {time_str}!\n\n"
         f"Segera booking ke klinik terdekat atau kunjungi "
-        f"caremate.id untuk menemukan tempat vaksinasi.\n\n"
+        f"mycaremate.me untuk menemukan tempat vaksinasi.\n\n"
         f"_CareMate · Kesehatan Preventif untuk Semua_"
     )
 

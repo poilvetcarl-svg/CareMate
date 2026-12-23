@@ -7,7 +7,7 @@ import pytest
 import qrcode
 
 from app import limiter
-from models import db, User, VaccinationRecord
+from models import db, Child, User, VaccinationRecord
 
 PW = "test-only-pass-1"
 EMAIL = "cert-owner@test.local"
@@ -61,7 +61,7 @@ def _page_ops(pdf):
 def _drawn_modules(pdf, size):
     """Read the QR squares back from the PDF as a size x size grid of booleans."""
     k = 72 / 25.4
-    x0, y0, side = 237 * k, (210 - 82) * k, 42 * k            # where certificate.py puts the code
+    x0, y0, side = 242 * k, (210 - 82) * k, 42 * k            # where certificate.py puts the code
     black = _page_ops(pdf).split("\n0 g\n")[1]                 # everything after the switch to black
     rects = [tuple(map(float, m)) for m in
              re.findall(r"(-?[\d.]+) (-?[\d.]+) (-?[\d.]+) (-?[\d.]+) re f", black)]
@@ -82,7 +82,7 @@ def test_guessed_ids_reveal_nothing(app, rec_id):
     for guess in (f"CM-{rec_id:06d}", str(rec_id), f"CM-{rec_id}", "None", "null", "A" * 20, _token(rec_id)[:-1]):
         r = c.get(f"/verify/{guess}")
         page = r.get_data(as_text=True)
-        assert r.status_code == 404 and "Certificate Not Found" in page
+        assert r.status_code == 404 and "Record Not Found" in page
         for secret in ("Budi", "B***", "Influenza", "14 March 2026", "Klinik"):
             assert secret not in page
 
@@ -93,7 +93,7 @@ def test_link_shows_only_the_minimum(app, rec_id):
     assert re.fullmatch(r"[2-9A-Z]{20}", token)
     r = app.test_client().get(f"/verify/{token}")
     page = r.get_data(as_text=True)
-    assert r.status_code == 200 and "Certificate Verified" in page
+    assert r.status_code == 200 and "Matching record found" in page
     for shown in ("B*** S***", "Influenza Quadri", "Dose 2", "14 March 2026"):
         assert shown in page
     for hidden in ("Budi", "Santoso", EMAIL, "Klinik Rahasia"):
@@ -129,3 +129,21 @@ def test_verify_is_rate_limited(app, rec_id):
     c = app.test_client()
     codes = [c.get(f"/verify/GUESS{i}").status_code for i in range(31)]
     assert codes[:30] == [404] * 30 and codes[30] == 429
+
+
+def test_child_record_shows_the_child_and_claims_nothing(app, rec_id):
+    rec = db.session.get(VaccinationRecord, rec_id)
+    child = Child(user_id=rec.user_id, name="Putri Ayu", date_of_birth=date(2024, 1, 5))
+    db.session.add(child)
+    db.session.flush()
+    rec.child_id = child.id
+    db.session.commit()
+    ops = _page_ops(_download(app, rec_id))
+    assert "PUTRI AYU" in ops and "BUDI" not in ops
+    assert "Verified by" not in ops and "certify" not in ops and "Self-reported" in ops
+    page = app.test_client().get(f"/verify/{_token(rec_id)}").get_data(as_text=True)
+    assert "P*** A***" in page and "Putri" not in page and "B***" not in page
+    c = app.test_client()
+    c.post("/login", data={"email": EMAIL, "password": PW})
+    for path in ("/dashboard", "/dashboard/history"):
+        assert "Influenza Quadri (Putri Ayu)" in c.get(path).get_data(as_text=True)

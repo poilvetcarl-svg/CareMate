@@ -4815,11 +4815,11 @@ def download_certificate(record_id):
         db.session.commit()
         db.session.refresh(record)
     from certificate import generate_certificate_pdf
-    pdf_bytes = generate_certificate_pdf(record, current_user)
+    pdf_bytes = generate_certificate_pdf(record)
     resp = Response(pdf_bytes, content_type="application/pdf")
     safe_name = record.vaccine_name.replace(" ", "_").replace("/", "-")[:30]
     resp.headers["Content-Disposition"] = (
-        f'attachment; filename="CareMate-Certificate-{safe_name}.pdf"'
+        f'attachment; filename="CareMate-Vaccination-Record-{safe_name}.pdf"'
     )
     return resp
 
@@ -4838,7 +4838,7 @@ def verify_certificate(token):
     owner  = User.query.get(record.user_id) if record else None
     resp = app.make_response(render_template(
         "certificate_verify.html", record=record if owner else None,
-        masked_name=_masked_name(owner.name) if owner else None))
+        masked_name=_masked_name(record.person_name) if owner else None))
     resp.status_code = 200 if owner else 404
     resp.headers["Cache-Control"] = "no-store"
     resp.headers["Referrer-Policy"] = "no-referrer"
