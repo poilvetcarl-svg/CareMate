@@ -130,7 +130,7 @@ def _gen_code(n=8):
 with app.app_context():
     from sqlalchemy import text as _sql_text
     try:
-        db.session.execute(_sql_text("SELECT token FROM safety_tag LIMIT 1"))
+        db.session.execute(_sql_text("SELECT verify_token FROM vaccination_record LIMIT 1"))
         db.session.commit()
         _schema_current = True
     except Exception:
@@ -166,7 +166,10 @@ if not _schema_current:
                  'ALTER TABLE clinic ADD COLUMN featured BOOLEAN DEFAULT FALSE',
                  'ALTER TABLE pilot_lead ADD COLUMN kind VARCHAR(20)',
                  'ALTER TABLE "user" ADD COLUMN avatar TEXT',
-                 'ALTER TABLE wearable_device ADD COLUMN sync_token VARCHAR(64)'):
+                 'ALTER TABLE wearable_device ADD COLUMN sync_token VARCHAR(64)',
+                 'ALTER TABLE vaccination_record ADD COLUMN verify_token VARCHAR(32)',
+                 'CREATE UNIQUE INDEX IF NOT EXISTS ix_vaccination_record_verify_token'
+                 ' ON vaccination_record (verify_token)'):
         try:
             db.session.execute(_sql_text(_ddl))
             db.session.commit()
@@ -4805,6 +4808,12 @@ def download_certificate(record_id):
     record = VaccinationRecord.query.filter_by(
         id=record_id, user_id=current_user.id
     ).first_or_404()
+    if not record.verify_token:
+        # Only fill an empty token: two downloads at once must print the same link
+        VaccinationRecord.query.filter_by(id=record.id, verify_token=None).update(
+            {"verify_token": safety_tag.new_token(20)}, synchronize_session=False)
+        db.session.commit()
+        db.session.refresh(record)
     from certificate import generate_certificate_pdf
     pdf_bytes = generate_certificate_pdf(record, current_user)
     resp = Response(pdf_bytes, content_type="application/pdf")
@@ -4815,16 +4824,26 @@ def download_certificate(record_id):
     return resp
 
 
-@app.route("/verify/<cert_id>")
-def verify_certificate(cert_id):
-    """Public verification page, anyone can scan the QR code to verify."""
-    try:
-        record_id = int(cert_id.replace("CM-", ""))
-    except ValueError:
-        return render_template("certificate_verify.html", record=None, user=None)
-    record = VaccinationRecord.query.get(record_id)
+def _masked_name(name):
+    """Budi Santoso -> B*** S***: enough to compare with the paper, not to identify anyone."""
+    return " ".join(p[0].upper() + "***" for p in (name or "").split()) or "Not given"
+
+
+@app.route("/verify/<token>")
+@limiter.limit("30 per minute")
+def verify_certificate(token):
+    """Public page behind the certificate QR code. Looks up the random token only,
+    never the certificate number, which is sequential and easy to guess."""
+    record = VaccinationRecord.query.filter_by(verify_token=token.upper()).first()
     owner  = User.query.get(record.user_id) if record else None
-    return render_template("certificate_verify.html", record=record, user=owner)
+    resp = app.make_response(render_template(
+        "certificate_verify.html", record=record if owner else None,
+        masked_name=_masked_name(owner.name) if owner else None))
+    resp.status_code = 200 if owner else 404
+    resp.headers["Cache-Control"] = "no-store"
+    resp.headers["Referrer-Policy"] = "no-referrer"
+    resp.headers["X-Robots-Tag"] = "noindex, nofollow"
+    return resp
 
 
 # ══════════════════════════════════════════════════════════

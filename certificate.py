@@ -3,38 +3,26 @@ CareMate, Vaccine Certificate PDF Generator
 Uses fpdf2 + qrcode to produce professional A4 landscape certificates.
 """
 from fpdf import FPDF
-import qrcode
-import io
-import os
-import tempfile
 from datetime import date as _date
+
+from safety_tag import BASE_URL, _draw_qr
+
+
+def verify_url(record):
+    """Public link behind the QR code. Printed on paper: keep the route working."""
+    if not record.verify_token:
+        raise ValueError("record has no verify_token")
+    return f"{BASE_URL}/verify/{record.verify_token}"
 
 
 def generate_certificate_pdf(record, user) -> bytes:
     """Return raw PDF bytes for a vaccination certificate."""
 
-    # ── QR code (verify URL) ─────────────────────────────────────────────────
     cert_id = f"CM-{record.id:06d}"
-    verify_url = f"http://localhost:5050/verify/{cert_id}"
-    qr = qrcode.QRCode(version=1, box_size=4, border=2,
-                       error_correction=qrcode.constants.ERROR_CORRECT_M)
-    qr.add_data(verify_url)
-    qr.make(fit=True)
-    qr_img = qr.make_image(fill_color=(5, 100, 70), back_color="white")
-
-    tmp_qr = tempfile.NamedTemporaryFile(suffix=".png", delete=False)
-    qr_img.save(tmp_qr.name)
-    tmp_qr.close()
-
-    try:
-        pdf = _build_pdf(record, user, cert_id, tmp_qr.name)
-    finally:
-        os.unlink(tmp_qr.name)
-
-    return bytes(pdf.output())
+    return bytes(_build_pdf(record, user, cert_id, verify_url(record)).output())
 
 
-def _build_pdf(record, user, cert_id, qr_path):
+def _build_pdf(record, user, cert_id, url):
     W, H = 297, 210   # A4 landscape mm
 
     pdf = FPDF(orientation="L", unit="mm", format="A4")
@@ -63,7 +51,7 @@ def _build_pdf(record, user, cert_id, qr_path):
 
     pdf.set_font("Helvetica", "", 9)
     pdf.set_xy(18, 21)
-    pdf.cell(0, 5, "Kesehatan Preventif untuk Semua  |  caremate.id", ln=False)
+    pdf.cell(0, 5, "Kesehatan Preventif untuk Semua  |  mycaremate.me", ln=False)
 
     # ── Main title ───────────────────────────────────────────────────────────
     pdf.set_text_color(5, 100, 70)
@@ -155,7 +143,7 @@ def _build_pdf(record, user, cert_id, qr_path):
 
     # ── QR code ──────────────────────────────────────────────────────────────
     qr_x, qr_y, qr_size = W - 60, 82, 42
-    pdf.image(qr_path, x=qr_x, y=qr_y, w=qr_size)
+    _draw_qr(pdf, url, qr_x, qr_y, qr_size)
     pdf.set_text_color(120, 120, 120)
     pdf.set_font("Helvetica", "", 7)
     pdf.set_xy(qr_x - 2, qr_y + qr_size + 2)
@@ -180,7 +168,7 @@ def _build_pdf(record, user, cert_id, qr_path):
     pdf.set_font("Helvetica", "", 8)
     pdf.set_xy(18, H - 17)
     pdf.cell(W - 36, 6,
-             f"Verify online: caremate.id/verify/{cert_id}   |   "
+             f"Verify online: {url.split('://')[-1]}   |   "
              f"© 2025 CareMate   |   For informational purposes only",
              align="C")
 

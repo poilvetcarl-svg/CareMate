@@ -18,8 +18,8 @@ _ALPHABET = "23456789ABCDEFGHJKMNPQRSTUVWXYZ"
 INK, TEAL, GREY = (22, 21, 26), (20, 124, 117), (107, 104, 115)
 
 
-def new_token():
-    return "".join(secrets.choice(_ALPHABET) for _ in range(10))
+def new_token(length=10):
+    return "".join(secrets.choice(_ALPHABET) for _ in range(length))
 
 
 def tag_url(token):

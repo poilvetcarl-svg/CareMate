@@ -277,6 +277,7 @@ class VaccinationRecord(db.Model):
     batch_number   = db.Column(db.String(60))
     notes          = db.Column(db.Text)
     next_dose_date = db.Column(db.Date)        # for multi-dose vaccines
+    verify_token   = db.Column(db.String(32), unique=True, index=True)  # public /verify link, set on first certificate download
     created_at     = db.Column(db.DateTime,    default=datetime.utcnow)
 
 
