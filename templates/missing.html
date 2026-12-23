@@ -1,0 +1,193 @@
+{% set idn = LANG == 'id' %}
+<!DOCTYPE html>
+<html lang="{{ LANG }}">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{{ 'Peringatan orang hilang' if idn else 'Missing-person alert' }}, CareMate</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css', v='d7-17') }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css', v='d7-17') }}" />
+  {% include "_pwa_head.html" %}
+  <style>
+    .ms-grid { display:grid; grid-template-columns:1fr 1fr; gap:0 16px }
+    .ms-grid input { margin-top:6px; text-transform:none; letter-spacing:0; font-weight:500 }
+    .ms-card { margin-bottom:20px }
+    .ms-note { font-size:14px; color:var(--text-secondary); line-height:1.55 }
+    .ms-note li { margin:0 0 6px 20px }
+    .ms-consent { display:flex; gap:10px; align-items:flex-start; font-size:14px; line-height:1.5; margin:6px 0 16px }
+    .ms-consent input { margin-top:4px }
+    .ms-red, .ms-wa, .ms-found { display:block; width:100%; border:0; border-radius:14px; padding:16px; font:700 17px var(--font); text-align:center; text-decoration:none; cursor:pointer; color:#fff }
+    .ms-red { background:#B3261E }
+    .ms-wa { background:#147C75; margin:14px 0 10px }
+    .ms-found { background:#fff; color:#147C75; border:2px solid #147C75; margin-top:16px }
+    .ms-link { display:flex; gap:8px; margin-bottom:6px }
+    .ms-link input { flex:1; min-width:0; border:1.5px solid var(--border); border-radius:10px; padding:10px; font-size:14px }
+    .ms-quiet { background:none; border:1.5px solid var(--border); border-radius:10px; padding:8px 14px; font:600 14px var(--font); color:var(--text-secondary); cursor:pointer }
+    .ms-sight { border-top:1px solid var(--border); padding:12px 0; font-size:15px; line-height:1.5; overflow-wrap:anywhere }
+    .ms-sight a { color:var(--coral-dark); font-weight:700 }
+    .ms-sight time { display:block; font-size:13px; color:var(--text-muted) }
+    .ms-photo { width:84px; height:84px; object-fit:cover; border-radius:12px; float:right; margin:0 0 14px 12px }
+    .ms-urgent { background:#FDF0EE; border:1px solid #F0C9C4; border-radius:14px; padding:16px 18px; margin-bottom:20px }
+    .ms-urgent a { color:#B3261E; font-weight:700 }
+    @media (max-width:640px) { .ms-grid { grid-template-columns:1fr } }
+  </style>
+</head>
+<body class="dash-body">
+<button class="dash-burger" aria-label="Open menu" onclick="document.body.classList.add('nav-open')"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+<div class="dash-backdrop" onclick="document.body.classList.remove('nav-open')"></div>
+<aside class="dash-sidebar">
+  <div class="dash-logo"><a href="/" class="nav-logo"><img src="/static/img/logo-icon.png" alt="" class="nav-logo-icon" />Care<span>Mate</span></a></div>
+  <nav class="dash-nav">
+    <a href="/dashboard" class="dash-nav-item">{{ t('side.overview') }}</a>
+    <a href="/dashboard/assessments" class="dash-nav-item">{{ t('side.assessment') }}</a>
+    <a href="/dashboard/records" class="dash-nav-item">{{ t('side.records') }}</a>
+    <a href="/teleconsultation" class="dash-nav-item">{{ t('side.doctor') }}</a>
+    <a href="/clinics" class="dash-nav-item">{{ t('side.findcare') }}</a>
+    <a href="/dashboard/reminders" class="dash-nav-item">{{ t('side.reminders') }}</a>
+    <a href="/family/bracelet" class="dash-nav-item active">{{ t('side.bracelet') }}</a>
+  </nav>
+  <div class="dash-sidebar-footer"><a href="/logout" class="dash-logout-btn">{{ t('side.signout') }}</a></div>
+</aside>
+
+<main class="dash-main">
+  <div class="dash-header"><div>
+    <h1 class="dash-title">{{ 'Peringatan orang hilang' if idn else 'Missing-person alert' }}</h1>
+    <p class="dash-sub">{{ 'Untuk orang tua atau kerabat yang mudah bingung dan belum pulang.' if idn else 'For a parent or relative who gets confused and has not come home.' }}</p>
+  </div></div>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for cat, msg in messages %}<div class="flash-{{ cat }}">{{ msg }}</div>{% endfor %}
+  {% endwith %}
+
+  <div class="ms-urgent ms-note">
+    <strong>{{ 'Telepon polisi 110 sekarang.' if idn else 'Call the police on 110 now.' }}</strong>
+    {{ 'Jangan menunggu 24 jam. Katakan bahwa ia mudah bingung atau pikun.' if idn else 'Do not wait 24 hours. Tell them the person gets confused.' }}
+    <a href="tel:110">{{ 'Telepon 110' if idn else 'Call 110' }}</a>
+  </div>
+
+  {% for a in alerts %}
+  {% set link = base_url ~ '/cari/' ~ a.token %}
+  {# Always Bahasa, whatever the family's own language: neighbours read this #}
+  {% set text = 'MOHON BANTUAN: ' ~ a.display_name ~ ' belum pulang dan mungkin bingung. Terakhir terlihat di ' ~ a.last_place ~ '. Jika melihatnya, buka tautan ini: ' ~ link %}
+  <div class="dash-card ms-card">
+    {% if a.photo and a.is_public %}<img class="ms-photo" src="/cari/{{ a.token }}/photo.jpg" alt="">{% endif %}
+    <div class="dash-card-title">{{ a.display_name }}</div>
+    {% if a.is_public %}
+    <p class="ms-note">{{ 'Peringatan aktif sampai' if idn else 'Alert is on until' }} {{ (a.expires_at + wib).strftime('%d %b %Y, %H:%M') }} WIB</p>
+    <a class="ms-wa" style="clear:both" href="https://wa.me/?text={{ text|urlencode }}" target="_blank" rel="noopener">{{ 'Kirim ke grup WhatsApp' if idn else 'Send to WhatsApp groups' }}</a>
+    <div class="ms-link"><input readonly value="{{ link }}" aria-label="{{ 'Tautan peringatan' if idn else 'Alert link' }}"><button type="button" class="ms-quiet" data-copy="{{ link }}">{{ 'Salin' if idn else 'Copy' }}</button></div>
+    <p class="ms-note">{{ 'Mulai dari keluarga, RT/RW, satpam, masjid atau gereja, ojek pangkalan, dan warung sekitar.' if idn else 'Start with family, RT/RW, security guards, the mosque or church, ojek drivers and nearby shops.' }}
+      <a href="/cari/{{ a.token }}" target="_blank" rel="noopener" style="color:var(--coral-dark);font-weight:600">{{ 'Lihat halamannya' if idn else 'See the page' }}</a></p>
+    {% else %}
+    <p class="ms-note"><strong>{{ 'Halaman publik sudah berhenti tampil.' if idn else 'The public page has stopped showing.' }}</strong></p>
+    <form method="POST" action="/family/missing/{{ a.id }}/renew"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="ms-red" style="margin-top:12px">{{ 'Masih hilang, aktifkan 7 hari lagi' if idn else 'Still missing, turn on for 7 more days' }}</button></form>
+    {% endif %}
+
+    <h2 style="font-size:16px;margin:20px 0 8px">{{ 'Laporan masuk' if idn else 'Sightings' }} ({{ a.sightings|length }})</h2>
+    {% for s in a.sightings %}
+    <div class="ms-sight"><time>{{ (s.created_at + wib).strftime('%d %b, %H:%M') }} WIB</time>
+      {% if s.note %}{{ s.note }}<br>{% endif %}
+      {% if s.lat is not none %}<a href="https://maps.google.com/?q={{ '%.6f,%.6f'|format(s.lat, s.lng) }}" target="_blank" rel="noopener">{{ 'Buka di peta' if idn else 'Open on the map' }}</a>&nbsp; {% endif %}
+      {% if s.phone %}<a href="tel:{{ s.phone }}">{{ 'Telepon pelapor' if idn else 'Call the reporter' }} {{ pretty_phone(s.phone) }}</a>{% endif %}
+    </div>
+    {% else %}<p class="ms-note">{{ 'Belum ada. Halaman ini diperbarui sendiri.' if idn else 'None yet. This page updates by itself.' }}</p>{% endfor %}
+    <p class="ms-note" style="margin-top:12px"><strong>{{ 'Waspada penipuan.' if idn else 'Watch out for scams.' }}</strong> {{ 'Jangan kirim uang kepada orang yang mengaku menemukannya. Minta panggilan video dahulu.' if idn else 'Never send money to someone who says they found them. Ask for a video call first.' }}</p>
+    <form method="POST" action="/family/missing/{{ a.id }}/found" onsubmit="return confirm({{ ('Tutup peringatan? Foto, nomor, dan laporan akan dihapus.' if idn else 'Close the alert? The photo, number and sightings will be erased.')|tojson|forceescape }})"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="ms-found">{{ 'Sudah ditemukan, tutup peringatan' if idn else 'Found, close the alert' }}</button></form>
+  </div>
+  {% endfor %}
+
+  {% if alerts and not push_on %}<p class="ms-note" style="margin-bottom:20px">{{ 'Biarkan halaman ini terbuka, atau nyalakan notifikasi di Ringkasan.' if idn else 'Keep this page open, or turn on notifications from your Overview page.' }}</p>{% endif %}
+
+  {% if alerts|length < max_alerts %}
+  <div class="dash-card ms-card">
+    <details {{ 'open' if chosen or not alerts }}><summary style="cursor:pointer;font-weight:700;font-size:17px;padding:4px 0">{{ 'Buat peringatan' if idn else 'Start an alert' }}</summary>
+    {% if tags and not chosen %}<p class="ms-note" style="margin-top:10px">{{ 'Isi otomatis dari gelang:' if idn else 'Fill in from a bracelet:' }}
+      {% for t2 in tags %}<a href="?tag={{ t2.id }}" style="color:var(--coral-dark);font-weight:700">{{ t2.display_name }}</a>{{ ', ' if not loop.last }}{% endfor %}</p>{% endif %}
+    <form method="POST" action="/family/missing/start" enctype="multipart/form-data" id="msForm" style="margin-top:14px">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="photo" id="msPhoto">
+      {% if chosen %}<input type="hidden" name="tag_id" value="{{ chosen.id }}">{% endif %}
+      <div class="ms-grid">
+        <div class="form-row"><label>{{ 'Nama panggilan' if idn else 'First name or nickname' }}
+          <input type="text" name="display_name" maxlength="40" required value="{{ chosen.display_name if chosen else '' }}"></label></div>
+        <div class="form-row"><label>{{ 'Foto wajah terbaru' if idn else 'Recent photo of their face' }}
+          <input type="file" accept="image/*" id="msFile"></label><span id="msFileNote" class="ms-note" role="status"></span></div>
+        <div class="form-row"><label>{{ 'Terakhir terlihat di' if idn else 'Last known place' }}
+          <input type="text" name="last_place" maxlength="160" required placeholder="{{ 'mis. Pasar Santa, Kebayoran Baru' if idn else 'e.g. Pasar Santa, Kebayoran Baru' }}"></label></div>
+        <div class="form-row"><label>{{ 'Jam berapa' if idn else 'What time' }}
+          <input type="datetime-local" name="last_seen_at" id="msTime"></label></div>
+        <div class="form-row" style="grid-column:1/-1"><label>{{ 'Pakaian dan ciri-ciri' if idn else 'Clothes and appearance' }}
+          <input type="text" name="description" maxlength="240" placeholder="{{ 'mis. Daster biru, sandal, rambut putih pendek' if idn else 'e.g. Blue housedress, sandals, short white hair' }}"></label></div>
+        <div class="form-row"><label>{{ 'Siapa yang dihubungi' if idn else 'Who to call' }}
+          <input type="text" name="contact_name" maxlength="40" required value="{{ chosen.contact1_name if chosen else '' }}"></label></div>
+        <div class="form-row"><label>{{ 'Nomor telepon' if idn else 'Phone number' }}
+          <input type="tel" name="contact_phone" maxlength="24" required value="{{ pretty_phone(chosen.contact1_phone) if chosen else '' }}" placeholder="0812 3456 7890"></label></div>
+      </div>
+      <p class="ms-note">{{ 'Siapa pun yang memiliki tautan dapat melihat isian ini. Jangan tulis alamat rumah atau penyakit.' if idn else 'Anyone with the link can see this. Leave out the home address and illnesses.' }}</p>
+      <label class="ms-consent"><input type="checkbox" name="consent" value="yes" required>
+        <span>{{ 'Saya keluarga atau perawatnya, dan ia mungkin tersesat karena mudah bingung atau lupa.' if idn else 'I am their family or caregiver, and they may be lost because of memory problems or confusion.' }}</span></label>
+      <button class="ms-red" id="msGo">{{ 'Buat peringatan' if idn else 'Create the alert' }}</button>
+    </form></details>
+  </div>
+  {% endif %}
+
+  <div class="dash-card ms-card ms-note">
+    <div class="dash-card-title" style="margin-bottom:10px">{{ 'Cari di sini dulu' if idn else 'Look here first' }}</div>
+    <ul>
+      <li>{{ 'Seluruh rumah: kamar mandi, gudang, kolong, mobil, dan halaman.' if idn else 'The whole house: bathroom, storage, under and behind things, the car, the yard.' }}</li>
+      <li>{{ 'Selokan, sungai, kolam, dan jalan ramai di dekat rumah.' if idn else 'Ditches, rivers, ponds and busy roads nearby.' }}</li>
+      <li>{{ 'Tempat dari masa lalunya: rumah lama, tempat kerja, pasar, atau tempat ibadah.' if idn else 'Places from their past: an old home, workplace, market or place of worship.' }}</li>
+      <li>{{ 'Satu orang tetap di rumah, ia mungkin pulang sendiri.' if idn else 'Keep one person at home in case they come back.' }}</li>
+    </ul>
+  </div>
+</main>
+<script>
+(function () {
+  var T = {{ { 'ready': 'Foto siap.' if idn else 'Photo ready.', 'bad': 'Foto ini tidak bisa dibuka. Coba foto lain.' if idn else 'This photo cannot be opened. Try another one.', 'busy': 'Menyiapkan foto...' if idn else 'Preparing the photo...', 'copied': 'Tersalin' if idn else 'Copied', 'last': alerts|map(attribute='sightings')|sum(start=[])|map(attribute='id')|max|default(0, true) } | tojson }};
+  document.querySelectorAll('[data-copy]').forEach(function (b) {
+    b.onclick = function () {
+      var i = b.previousElementSibling; i.select();
+      (navigator.clipboard ? navigator.clipboard.writeText(b.dataset.copy) : Promise.reject())
+        .catch(function () { document.execCommand('copy'); }).then(function () { b.textContent = T.copied; });
+    };
+  });
+  var file = document.getElementById('msFile');
+  if (file) {
+    var out = document.getElementById('msPhoto'), note = document.getElementById('msFileNote'), go = document.getElementById('msGo');
+    var now = new Date(); now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+    document.getElementById('msTime').value = now.toISOString().slice(0, 16);
+    file.onchange = function () {
+      out.value = ''; note.textContent = '';
+      if (!file.files[0]) return;
+      go.disabled = true; note.textContent = T.busy;
+      var img = new Image(), url = URL.createObjectURL(file.files[0]);
+      function done(msg) { note.textContent = msg; go.disabled = false; URL.revokeObjectURL(url); }
+      img.onerror = function () { done(T.bad); };
+      img.onload = function () {
+        // Redrawing also strips the hidden GPS position from the photo
+        var side = 800, q = 0.82, data;
+        do {
+          var k = Math.min(1, side / Math.max(img.width, img.height)), c = document.createElement('canvas');
+          c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+          c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+          data = c.toDataURL('image/jpeg', q); side *= 0.8; q = Math.max(0.6, q - 0.08);
+        } while (data.length > 290000 && side > 200);
+        out.value = data; done(T.ready);
+      };
+      img.src = url;
+    };
+  }
+  {% if alerts %}
+  setInterval(function () {
+    // Never reload under someone who is filling in the form
+    if (document.hidden || (document.activeElement && document.activeElement.closest('#msForm'))) return;
+    fetch('/family/missing/count').then(function (r) { return r.json(); })
+      .then(function (d) { if (d.last > T.last) location.reload(); }).catch(function () {});
+  }, 15000);
+  {% endif %}
+})();
+</script>
+</body>
+</html>

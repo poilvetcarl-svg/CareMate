@@ -321,6 +321,51 @@ class SafetyTag(db.Model):
     owner = db.relationship('User', backref=db.backref('safety_tags', lazy=True, cascade='all, delete-orphan'))
 
 
+# ── MISSING-PERSON ALERT (shared by the family on WhatsApp) ───────────────────
+class MissingAlert(db.Model):
+    id            = db.Column(db.Integer, primary_key=True)
+    user_id       = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False, index=True)
+    tag_id        = db.Column(db.Integer)                      # bracelet, if any. No foreign key: the bracelet may be deleted first
+    token         = db.Column(db.String(32), unique=True, nullable=False, index=True)
+    display_name  = db.Column(db.String(40))
+    description   = db.Column(db.String(240))                  # clothes, height, hair
+    last_place    = db.Column(db.String(160))
+    last_seen_at  = db.Column(db.DateTime)                     # local time exactly as the family typed it
+    contact_name  = db.Column(db.String(40))
+    contact_phone = db.Column(db.String(20))
+    photo         = db.Column(db.Text)                         # base64 JPEG, resized in the browser
+    active        = db.Column(db.Boolean, default=True, nullable=False)   # False once found
+    expires_at    = db.Column(db.DateTime, nullable=False)     # public page goes dark after this, family can renew
+    created_at    = db.Column(db.DateTime, default=datetime.utcnow)
+    closed_at     = db.Column(db.DateTime)
+
+    owner     = db.relationship('User', backref=db.backref('missing_alerts', lazy=True, cascade='all, delete-orphan'))
+    sightings = db.relationship('Sighting', backref='alert', lazy=True, cascade='all, delete-orphan',
+                                order_by='Sighting.id.desc()')
+
+    @property
+    def is_public(self):
+        return bool(self.active and self.expires_at > datetime.utcnow())
+
+    def close(self):
+        """Found (or abandoned): keep the link answering, erase everything personal."""
+        self.active = False
+        self.closed_at = datetime.utcnow()
+        self.display_name = self.description = self.last_place = self.last_seen_at = None
+        self.contact_name = self.contact_phone = self.photo = self.tag_id = None
+        self.sightings = []
+
+
+class Sighting(db.Model):
+    id         = db.Column(db.Integer, primary_key=True)
+    alert_id   = db.Column(db.Integer, db.ForeignKey('missing_alert.id'), nullable=False, index=True)
+    lat        = db.Column(db.Float)
+    lng        = db.Column(db.Float)
+    note       = db.Column(db.String(240))
+    phone      = db.Column(db.String(20))                      # reporter's number, optional
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+
 # ── COMPANY (B2B) ─────────────────────────────────────────────────────────────
 class Company(db.Model):
     id            = db.Column(db.Integer, primary_key=True)

@@ -35,6 +35,7 @@
     .br-actions { display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin:14px 0 }
     .br-actions form { display:inline }
     .br-quiet { background:none; border:1.5px solid var(--border); border-radius:10px; padding:7px 14px; font:600 13px var(--font); color:var(--text-secondary); cursor:pointer; text-decoration:none }
+    .br-missing { display:block; background:#B3261E; color:#fff; font-weight:700; font-size:16px; text-align:center; text-decoration:none; border-radius:14px; padding:16px; margin-bottom:20px }
     .br-off { color:#b45309; font-weight:700 }
     .br-card summary { cursor:pointer; font-weight:600; font-size:14px; padding:8px 0; color:var(--coral-dark) }
     .br-steps { padding-left:20px; font-size:14px; line-height:1.7; color:var(--text-secondary) }
@@ -71,6 +72,8 @@
     {% for cat, msg in messages %}<div class="flash-{{ cat }}">{{ msg }}</div>{% endfor %}
   {% endwith %}
 
+  <a class="br-missing" href="/family/missing">{{ 'Ada yang hilang sekarang? Buat peringatan' if idn else 'Is someone missing right now? Start an alert' }}</a>
+
   {% for tag in tags %}
   <div class="dash-card br-card">
     <div class="dash-card-title">{{ tag.display_name }}{% if not tag.active %} <span class="br-off">{{ '(nonaktif)' if idn else '(turned off)' }}</span>{% endif %}</div>
@@ -80,6 +83,7 @@
     </div>
     <div class="br-actions">
       <a class="dash-action-btn" href="/family/bracelet/{{ tag.id }}/print.pdf">{{ 'Unduh lembar cetak (PDF)' if idn else 'Download print sheet (PDF)' }}</a>
+      <a class="br-quiet" style="color:#B3261E" href="/family/missing?tag={{ tag.id }}">{{ 'Hilang' if idn else 'Missing' }}</a>
       {% if tag.active %}<a class="br-quiet" href="/s/{{ tag.token }}" target="_blank" rel="noopener">{{ 'Lihat halaman pindai' if idn else 'See the scan page' }}</a>{% endif %}
       <form method="POST" action="/family/bracelet/{{ tag.id }}/toggle"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <button class="br-quiet">{{ ('Nonaktifkan' if idn else 'Turn off') if tag.active else ('Aktifkan' if idn else 'Turn on') }}</button></form>

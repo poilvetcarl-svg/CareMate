@@ -130,7 +130,7 @@ def _gen_code(n=8):
 with app.app_context():
     from sqlalchemy import text as _sql_text
     try:
-        db.session.execute(_sql_text("SELECT verify_token FROM vaccination_record LIMIT 1"))
+        db.session.execute(_sql_text("SELECT token FROM missing_alert LIMIT 1"))
         db.session.commit()
         _schema_current = True
     except Exception:
@@ -2334,12 +2334,185 @@ def bracelet_scan_alert(token):
         return jsonify({"ok": True})
     tag.last_scan_at = now
     name, owner_id = tag.display_name, tag.user_id
+    alert = MissingAlert.query.filter_by(tag_id=tag.id, active=True).first()
+    if alert:       # already being searched for: put the scan in the family's list of sightings
+        db.session.add(Sighting(alert_id=alert.id, note="Gelang dipindai / Bracelet scanned"))
     db.session.commit()
+    _push_owner(owner_id, f"{name}: bracelet scanned / gelang dipindai",
+                "Someone just opened the bracelet page. Keep your phone close. / Seseorang baru membuka halaman gelang.",
+                "/family/missing" if alert else "/family/bracelet")
+    return jsonify({"ok": True})
+
+
+# ══════════════════════════════════════════════════════════
+#  MISSING-PERSON ALERT
+# ══════════════════════════════════════════════════════════
+from models import MissingAlert, Sighting
+
+MAX_MISSING_ALERTS = 3
+MISSING_ALERT_DAYS = 7
+MAX_SIGHTINGS = 200
+MAX_ALERT_PHOTO = 300_000     # base64 characters; Werkzeug refuses form fields above 500 kB
+
+
+def _own_alert(alert_id):
+    return MissingAlert.query.filter_by(id=alert_id, user_id=current_user.id, active=True).first_or_404()
+
+
+def _push_owner(user_id, title, body, url):
     if PUSH_ENABLED:
-        for sub in PushSubscription.query.filter_by(user_id=owner_id).all():
-            _send_push(sub, f"{name}: bracelet scanned / gelang dipindai",
-                       "Someone just opened the bracelet page. Keep your phone close. / Seseorang baru membuka halaman gelang.",
-                       url="/family/bracelet")
+        for sub in PushSubscription.query.filter_by(user_id=user_id).all():
+            _send_push(sub, title, body, url=url)
+
+
+def _alert_photo(raw):
+    """Return the base64 part of a JPEG data URL, or None if it is anything else."""
+    prefix = "data:image/jpeg;base64,"
+    if not raw or not raw.startswith(prefix) or len(raw) > MAX_ALERT_PHOTO:
+        return None
+    try:
+        ok = base64.b64decode(raw[len(prefix):], validate=True).startswith(b"\xff\xd8\xff")
+    except ValueError:
+        return None
+    return raw[len(prefix):] if ok else None
+
+
+@app.route("/family/missing")
+@login_required
+def missing():
+    alerts = MissingAlert.query.filter_by(user_id=current_user.id, active=True).order_by(MissingAlert.id.desc()).all()
+    tags = SafetyTag.query.filter_by(user_id=current_user.id).order_by(SafetyTag.created_at).all()
+    chosen = next((t for t in tags if t.id == request.args.get("tag", type=int)), None)
+    resp = app.make_response(render_template(
+        "missing.html", alerts=alerts, tags=tags, chosen=chosen, max_alerts=MAX_MISSING_ALERTS,
+        base_url=safety_tag.BASE_URL, pretty_phone=safety_tag.pretty_phone, wib=timedelta(hours=7),
+        push_on=PushSubscription.query.filter_by(user_id=current_user.id).first() is not None))
+    resp.headers["Cache-Control"] = "no-store"
+    return resp
+
+
+@app.route("/family/missing/start", methods=["POST"])
+@login_required
+@limiter.limit("10 per hour")
+def missing_start():
+    idn = session.get("lang", DEFAULT_LANG) == "id"
+    f = lambda k, n: " ".join(request.form.get(k, "").split())[:n]
+
+    def stop(msg_id, msg_en):
+        flash(msg_id if idn else msg_en, "error")
+        return redirect(url_for("missing"))
+
+    if MissingAlert.query.filter_by(user_id=current_user.id, active=True).count() >= MAX_MISSING_ALERTS:
+        return stop(f"Maksimal {MAX_MISSING_ALERTS} peringatan aktif.", f"You can have up to {MAX_MISSING_ALERTS} active alerts.")
+    if request.form.get("consent") != "yes":
+        return stop("Konfirmasikan bahwa Anda keluarga atau perawatnya.", "Please confirm you are their family or caregiver.")
+    phone = safety_tag.clean_phone(request.form.get("contact_phone"))
+    if not f("display_name", 40) or not f("last_place", 160) or not f("contact_name", 40):
+        return stop("Isi nama, tempat terakhir terlihat, dan nama kontak.", "Please fill in the name, the last known place and the contact's name.")
+    if not phone:
+        return stop("Nomor telepon tidak valid. Contoh: 0812 3456 7890.", "That phone number doesn't look right. Example: 0812 3456 7890.")
+    try:
+        seen = datetime.strptime(request.form.get("last_seen_at", ""), "%Y-%m-%dT%H:%M")
+    except ValueError:
+        seen = None
+    raw_photo = request.form.get("photo", "")
+    photo = _alert_photo(raw_photo)
+    tag = SafetyTag.query.filter_by(id=request.form.get("tag_id", type=int), user_id=current_user.id).first()
+    alert = MissingAlert(
+        user_id=current_user.id, tag_id=tag.id if tag else None, token=safety_tag.new_token(12),
+        display_name=f("display_name", 40), description=f("description", 240) or None,
+        last_place=f("last_place", 160), last_seen_at=seen, contact_name=f("contact_name", 40),
+        contact_phone=phone, photo=photo, expires_at=datetime.utcnow() + timedelta(days=MISSING_ALERT_DAYS))
+    db.session.add(alert)
+    db.session.commit()
+    log_event("missing_alert_started", current_user.id)
+    if raw_photo and not photo:
+        flash("Peringatan dibuat, tetapi fotonya tidak terbaca." if idn else "The alert is ready, but the photo could not be read.", "error")
+    else:
+        flash("Peringatan siap. Kirim sekarang ke grup WhatsApp." if idn else "The alert is ready. Send it to your WhatsApp groups now.", "success")
+    return redirect(url_for("missing"))
+
+
+@app.route("/family/missing/<int:alert_id>/found", methods=["POST"])
+@login_required
+def missing_found(alert_id):
+    idn = session.get("lang", DEFAULT_LANG) == "id"
+    _own_alert(alert_id).close()
+    db.session.commit()
+    log_event("missing_alert_closed", current_user.id)
+    flash("Syukurlah. Peringatan ditutup dan datanya dihapus." if idn else
+          "So glad. The alert is closed and its details are erased.", "success")
+    return redirect(url_for("missing"))
+
+
+@app.route("/family/missing/<int:alert_id>/renew", methods=["POST"])
+@login_required
+def missing_renew(alert_id):
+    _own_alert(alert_id).expires_at = datetime.utcnow() + timedelta(days=MISSING_ALERT_DAYS)
+    db.session.commit()
+    return redirect(url_for("missing"))
+
+
+@app.route("/family/missing/count")
+@login_required
+def missing_count():
+    """Polled by the family's page so new sightings appear without a refresh."""
+    last = db.session.query(db.func.max(Sighting.id)).join(MissingAlert)\
+        .filter(MissingAlert.user_id == current_user.id, MissingAlert.active.is_(True)).scalar()
+    return jsonify({"last": last or 0})
+
+
+@app.route("/cari/<token>")
+@limiter.limit("120 per minute")      # a whole neighbourhood may share one mobile address
+def missing_public(token):
+    alert = MissingAlert.query.filter_by(token=token.upper()).first()
+    live = bool(alert and alert.is_public)
+    resp = app.make_response(render_template(
+        "missing_public.html", alert=alert if live else None, found=bool(alert and not alert.active),
+        lang=session.get("lang", "id"), base_url=safety_tag.BASE_URL, pretty_phone=safety_tag.pretty_phone))
+    resp.status_code = 200 if live else (410 if alert else 404)
+    resp.headers["Cache-Control"] = "no-store"
+    resp.headers["Referrer-Policy"] = "no-referrer"
+    resp.headers["X-Robots-Tag"] = "noindex, nofollow"
+    return resp
+
+
+@app.route("/cari/<token>/photo.jpg")
+@limiter.limit("120 per minute")
+def missing_photo(token):
+    alert = MissingAlert.query.filter_by(token=token.upper()).first()
+    if not alert or not alert.is_public or not alert.photo:
+        return "", 404
+    return Response(base64.b64decode(alert.photo), content_type="image/jpeg",
+                    headers={"Cache-Control": "no-store", "X-Robots-Tag": "noindex, noimageindex",
+                             "X-Content-Type-Options": "nosniff"})
+
+
+@app.route("/api/cari/<token>/sighting", methods=["POST"])
+@limiter.limit("6 per minute")
+def missing_sighting(token):
+    alert = MissingAlert.query.filter_by(token=token.upper()).first()
+    if not alert or not alert.is_public:
+        return jsonify({"ok": False}), 404
+    data = request.get_json(silent=True)
+    data = data if isinstance(data, dict) else {}
+    try:
+        lat, lng = float(data["lat"]), float(data["lng"])
+        if not (-90 <= lat <= 90 and -180 <= lng <= 180):     # also rejects NaN
+            raise ValueError
+    except (KeyError, TypeError, ValueError):
+        lat = lng = None
+    note = " ".join(str(data.get("note") or "").split())[:240] or None
+    if lat is None and not note:
+        return jsonify({"ok": False}), 400
+    if Sighting.query.filter_by(alert_id=alert.id).count() >= MAX_SIGHTINGS:
+        return jsonify({"ok": False}), 429
+    db.session.add(Sighting(alert_id=alert.id, lat=lat, lng=lng, note=note,
+                            phone=safety_tag.clean_phone(str(data.get("phone") or ""))))
+    name, owner_id = alert.display_name, alert.user_id
+    db.session.commit()
+    _push_owner(owner_id, f"{name}: ada laporan / new sighting",
+                note or "Lokasi dikirim. / A location was sent.", "/family/missing")
     return jsonify({"ok": True})
 
 
@@ -5057,6 +5230,11 @@ def cron_lifecycle():
         return jsonify({"error": "unauthorized"}), 403
 
     now = datetime.utcnow()
+    # Alerts the family neither closed nor renewed for 30 days: erase the personal details
+    for old in MissingAlert.query.filter(MissingAlert.active.is_(True),
+                                         MissingAlert.expires_at < now - timedelta(days=30)).all():
+        old.close()
+    db.session.commit()
     sent = {"day3": 0, "day7": 0}
 
     # day 3: signed up 3-4 days ago, never completed an assessment
