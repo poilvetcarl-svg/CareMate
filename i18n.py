@@ -94,6 +94,7 @@ STRINGS = {
     "side.doctor":      {"id": "Asisten AI", "en": "AI Assistant"},
     "side.findcare":    {"id": "Cari Layanan", "en": "Find Care"},
     "side.reminders":   {"id": "Pengingat", "en": "Reminders"},
+    "side.bracelet":    {"id": "Gelang Pengaman", "en": "Safety Bracelet"},
     "side.signout":     {"id": "Keluar", "en": "Sign Out"},
     "dash.sub":         {"id": "Ringkasan pencegahan Anda: vaksinasi, skrining, lab, dan kesehatan sehari-hari.",
                          "en": "Here's your prevention overview: vaccines, screenings, labs and everyday health."},

@@ -25,6 +25,7 @@
     <a href="/teleconsultation" class="dash-nav-item">{{ t('side.doctor') }}</a>
     <a href="/clinics" class="dash-nav-item">{{ t('side.findcare') }}</a>
     <a href="/dashboard/reminders" class="dash-nav-item">{{ t('side.reminders') }}</a>
+    <a href="/family/bracelet" class="dash-nav-item">{{ t('side.bracelet') }}</a>
     <a href="/premium" class="dash-nav-item" style="color:#b8860b;font-weight:800">✦ CareMate+</a>
   </nav>
   <div class="dash-sidebar-footer">
@@ -469,6 +470,15 @@
           <div style="font-size:13px;color:var(--text-muted)">Add a child to get their complete IDAI 2024 schedule, every dose from birth to 18, with reminders before each one.</div>
         </div>
         {% endif %}
+      </div>
+
+      <!-- SAFETY BRACELET -->
+      <div class="dash-card" style="margin-bottom:20px;display:flex;align-items:center;gap:16px;flex-wrap:wrap">
+        <div style="flex:1;min-width:220px">
+          <div class="dash-card-title" style="margin-bottom:4px">{{ t('side.bracelet') }}</div>
+          <div style="font-size:13px;color:var(--text-muted);line-height:1.5">{{ 'Untuk orang tua yang mudah lupa atau tersesat. Orang yang menemukannya memindai gelang dan langsung menghubungi Anda.' if LANG == 'id' else 'For a parent who gets confused or lost. Whoever finds them scans the bracelet and reaches you right away.' }}</div>
+        </div>
+        <a href="/family/bracelet" class="dash-action-btn" style="text-decoration:none">{{ 'Buka' if LANG == 'id' else 'Open' }}</a>
       </div>
 
       <!-- LAB RESULTS, photo upload or manual entry -->

@@ -99,7 +99,7 @@ app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
 app.config["SQLALCHEMY_ENGINE_OPTIONS"] = {"pool_pre_ping": True, "pool_recycle": 280}
 
 from condition_parser import parse_conditions
-from models import db, User, Assessment, VaccinationRecord, VaccineReminder, Company, Clinic, Booking, Child, LabResult, ConsultationSummary, DailyCheckin, TavusSession, WearableDevice, LinkClick, Event, TerraUser, WearableMetric, PilotLead, Payment, PushSubscription, WeightLog, seed_clinics
+from models import db, User, Assessment, VaccinationRecord, VaccineReminder, Company, Clinic, Booking, Child, LabResult, ConsultationSummary, DailyCheckin, TavusSession, WearableDevice, LinkClick, Event, TerraUser, WearableMetric, PilotLead, Payment, PushSubscription, WeightLog, SafetyTag, seed_clinics
 db.init_app(app)
 
 from flask_mail import Mail, Message as MailMessage
@@ -130,7 +130,7 @@ def _gen_code(n=8):
 with app.app_context():
     from sqlalchemy import text as _sql_text
     try:
-        db.session.execute(_sql_text("SELECT sync_token FROM wearable_device LIMIT 1"))
+        db.session.execute(_sql_text("SELECT token FROM safety_tag LIMIT 1"))
         db.session.commit()
         _schema_current = True
     except Exception:
@@ -2203,6 +2203,141 @@ def _ensure_child_reminder(child):
         message=f"{tag} {child.name}'s {nxt['name']} dose {nxt['dose']} is due on {nxt['due_date'].strftime('%d %b %Y')} (IDAI schedule).",
         channel="whatsapp" if child.parent.whatsapp_opt_in else "email"))
     db.session.commit()
+
+
+# ══════════════════════════════════════════════════════════
+#  SAFETY BRACELET
+# ══════════════════════════════════════════════════════════
+import safety_tag
+
+MAX_SAFETY_TAGS = 5
+SCAN_ALERT_GAP = timedelta(minutes=10)
+
+
+def _own_tag(tag_id):
+    return SafetyTag.query.filter_by(id=tag_id, user_id=current_user.id).first_or_404()
+
+
+def _tag_form_error(tag):
+    """Copy the submitted form onto the tag. Returns an error message, or None."""
+    idn = session.get("lang", DEFAULT_LANG) == "id"
+    f = lambda k, n: " ".join(request.form.get(k, "").split())[:n]
+    tag.display_name  = f("display_name", 40)
+    tag.calm_note     = f("calm_note", 160) or None
+    tag.contact1_name = f("contact1_name", 40)
+    tag.contact2_name = f("contact2_name", 40) or None
+    tag.contact1_phone = safety_tag.clean_phone(request.form.get("contact1_phone"))
+    raw2 = request.form.get("contact2_phone", "").strip()
+    tag.contact2_phone = safety_tag.clean_phone(raw2) if raw2 else None
+    if not tag.display_name or not tag.contact1_name:
+        return "Isi nama panggilan dan nama kontak." if idn else "Please fill in the first name and the contact's name."
+    if not tag.contact1_phone or (raw2 and not tag.contact2_phone):
+        return ("Nomor telepon tidak valid. Contoh: 0812 3456 7890." if idn else
+                "That phone number doesn't look right. Example: 0812 3456 7890.")
+    return None
+
+
+@app.route("/family/bracelet")
+@login_required
+def bracelet():
+    tags = SafetyTag.query.filter_by(user_id=current_user.id).order_by(SafetyTag.created_at).all()
+    return render_template("bracelet.html", tags=tags, max_tags=MAX_SAFETY_TAGS,
+                           pretty_phone=safety_tag.pretty_phone, wib=timedelta(hours=7),
+                           push_on=PushSubscription.query.filter_by(user_id=current_user.id).first() is not None)
+
+
+@app.route("/family/bracelet/save", methods=["POST"])
+@login_required
+def bracelet_save():
+    idn = session.get("lang", DEFAULT_LANG) == "id"
+    tag_id = request.form.get("tag_id", type=int)
+    if tag_id:
+        tag = _own_tag(tag_id)
+    else:
+        if SafetyTag.query.filter_by(user_id=current_user.id).count() >= MAX_SAFETY_TAGS:
+            flash(f"Maksimal {MAX_SAFETY_TAGS} gelang." if idn else f"You can have up to {MAX_SAFETY_TAGS} bracelets.", "error")
+            return redirect(url_for("bracelet"))
+        if request.form.get("consent") != "yes":
+            flash("Konfirmasikan izin terlebih dahulu." if idn else "Please confirm you have permission first.", "error")
+            return redirect(url_for("bracelet"))
+        tag = SafetyTag(user_id=current_user.id, token=safety_tag.new_token(), consent_at=datetime.utcnow())
+    err = _tag_form_error(tag)
+    if err:
+        db.session.rollback()
+        flash(err, "error")
+        return redirect(url_for("bracelet"))
+    db.session.add(tag)
+    db.session.commit()
+    if tag_id:
+        flash("Tersimpan. Jika nomor pertama berubah, cetak ulang gelangnya." if idn else
+              "Saved. If the first phone number changed, print the bracelet again.", "success")
+    else:
+        log_event("bracelet_created", current_user.id)
+        flash("Gelang siap dicetak." if idn else "The bracelet is ready to print.", "success")
+    return redirect(url_for("bracelet"))
+
+
+@app.route("/family/bracelet/<int:tag_id>/toggle", methods=["POST"])
+@login_required
+def bracelet_toggle(tag_id):
+    tag = _own_tag(tag_id)
+    tag.active = not tag.active
+    db.session.commit()
+    return redirect(url_for("bracelet"))
+
+
+@app.route("/family/bracelet/<int:tag_id>/delete", methods=["POST"])
+@login_required
+def bracelet_delete(tag_id):
+    db.session.delete(_own_tag(tag_id))
+    db.session.commit()
+    return redirect(url_for("bracelet"))
+
+
+@app.route("/family/bracelet/<int:tag_id>/print.pdf")
+@login_required
+def bracelet_pdf(tag_id):
+    tag = _own_tag(tag_id)
+    return Response(safety_tag.generate_sheet_pdf(tag), content_type="application/pdf",
+                    headers={"Content-Disposition": 'attachment; filename="CareMate-safety-bracelet.pdf"',
+                             "Cache-Control": "no-store"})
+
+
+@app.route("/s/<token>")
+@limiter.limit("30 per minute")
+def bracelet_scan(token):
+    """Public page behind the QR code. The address is printed on bracelets: never change it."""
+    tag = SafetyTag.query.filter_by(token=token.upper(), active=True).first()
+    # A passer-by in Indonesia is the likely reader, so default to Bahasa, not the site default
+    lang = session.get("lang", "id")
+    resp = app.make_response(render_template("bracelet_scan.html", tag=tag, lang=lang,
+                                             pretty_phone=safety_tag.pretty_phone))
+    resp.status_code = 200 if tag else 404
+    resp.headers["Cache-Control"] = "no-store"
+    resp.headers["Referrer-Policy"] = "no-referrer"
+    resp.headers["X-Robots-Tag"] = "noindex, nofollow"
+    return resp
+
+
+@app.route("/api/bracelet/<token>/scan", methods=["POST"])
+@limiter.limit("10 per minute")
+def bracelet_scan_alert(token):
+    """Called by the page's script, so link-preview bots do not trigger alerts."""
+    tag = SafetyTag.query.filter_by(token=token.upper(), active=True).first()
+    if not tag:
+        return jsonify({"ok": False}), 404
+    now = datetime.utcnow()
+    if tag.last_scan_at and now - tag.last_scan_at < SCAN_ALERT_GAP:
+        return jsonify({"ok": True})
+    tag.last_scan_at = now
+    name, owner_id = tag.display_name, tag.user_id
+    db.session.commit()
+    if PUSH_ENABLED:
+        for sub in PushSubscription.query.filter_by(user_id=owner_id).all():
+            _send_push(sub, f"{name}: bracelet scanned / gelang dipindai",
+                       "Someone just opened the bracelet page. Keep your phone close. / Seseorang baru membuka halaman gelang.",
+                       url="/family/bracelet")
+    return jsonify({"ok": True})
 
 
 @app.route("/dashboard/log-vaccine", methods=["POST"])

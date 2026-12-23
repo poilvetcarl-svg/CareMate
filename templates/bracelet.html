@@ -1,0 +1,123 @@
+{% set idn = LANG == 'id' %}
+{% macro fields(tag=None) %}
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  {% if tag %}<input type="hidden" name="tag_id" value="{{ tag.id }}">{% endif %}
+  <div class="br-grid">
+    <div class="form-row"><label>{{ 'Nama panggilan' if idn else 'Their first name or nickname' }}
+      <input type="text" name="display_name" maxlength="40" required value="{{ tag.display_name if tag else '' }}" placeholder="{{ 'mis. Oma Rini' if idn else 'e.g. Oma Rini' }}"></label></div>
+    <div class="form-row"><label>{{ 'Yang membuatnya tenang (opsional)' if idn else 'What helps them stay calm (optional)' }}
+      <input type="text" name="calm_note" maxlength="160" value="{{ tag.calm_note or '' if tag else '' }}" placeholder="{{ 'mis. Suka diajak bicara tentang cucunya' if idn else 'e.g. Likes talking about the grandchildren' }}"></label></div>
+    <div class="form-row"><label>{{ 'Nama kontak utama' if idn else 'Main contact name' }}
+      <input type="text" name="contact1_name" maxlength="40" required value="{{ tag.contact1_name if tag else '' }}"></label></div>
+    <div class="form-row"><label>{{ 'WhatsApp / telepon' if idn else 'WhatsApp / phone' }}
+      <input type="tel" name="contact1_phone" maxlength="24" required value="{{ pretty_phone(tag.contact1_phone) if tag else '' }}" placeholder="0812 3456 7890"></label></div>
+    <div class="form-row"><label>{{ 'Kontak kedua (opsional)' if idn else 'Second contact (optional)' }}
+      <input type="text" name="contact2_name" maxlength="40" value="{{ tag.contact2_name or '' if tag else '' }}"></label></div>
+    <div class="form-row"><label>{{ 'Telepon kedua (opsional)' if idn else 'Second phone (optional)' }}
+      <input type="tel" name="contact2_phone" maxlength="24" value="{{ pretty_phone(tag.contact2_phone) if tag else '' }}"></label></div>
+  </div>
+  <p class="br-note">{{ 'Semua isian ini terlihat oleh siapa pun yang memindai gelang. Jangan tulis penyakit, alamat, atau nama lengkap.' if idn else 'Anyone who scans the bracelet can see all of this. Leave out illnesses, home address and full name.' }}</p>
+{% endmacro %}
+<!DOCTYPE html>
+<html lang="{{ LANG }}">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{{ t('side.bracelet') }}, CareMate</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css', v='d7-17') }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css', v='d7-17') }}" />
+  {% include "_pwa_head.html" %}
+  <style>
+    .br-grid { display:grid; grid-template-columns:1fr 1fr; gap:0 16px }
+    .br-grid input { margin-top:6px; text-transform:none; letter-spacing:0; font-weight:500 }
+    .br-note { font-size:13px; color:var(--text-muted); line-height:1.5; margin-bottom:14px }
+    .br-card { margin-bottom:20px }
+    .br-actions { display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin:14px 0 }
+    .br-actions form { display:inline }
+    .br-quiet { background:none; border:1.5px solid var(--border); border-radius:10px; padding:7px 14px; font:600 13px var(--font); color:var(--text-secondary); cursor:pointer; text-decoration:none }
+    .br-off { color:#b45309; font-weight:700 }
+    .br-card summary { cursor:pointer; font-weight:600; font-size:14px; padding:8px 0; color:var(--coral-dark) }
+    .br-steps { padding-left:20px; font-size:14px; line-height:1.7; color:var(--text-secondary) }
+    .br-steps a { color:var(--coral-dark); font-weight:600 }
+    .br-consent { display:flex; gap:10px; align-items:flex-start; font-size:14px; line-height:1.5; margin-bottom:16px }
+    .br-consent input { margin-top:4px }
+    @media (max-width:640px) { .br-grid { grid-template-columns:1fr } }
+  </style>
+</head>
+<body class="dash-body">
+<button class="dash-burger" aria-label="Open menu" onclick="document.body.classList.add('nav-open')"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+<div class="dash-backdrop" onclick="document.body.classList.remove('nav-open')"></div>
+<aside class="dash-sidebar">
+  <div class="dash-logo"><a href="/" class="nav-logo"><img src="/static/img/logo-icon.png" alt="" class="nav-logo-icon" />Care<span>Mate</span></a></div>
+  <nav class="dash-nav">
+    <a href="/dashboard" class="dash-nav-item">{{ t('side.overview') }}</a>
+    <a href="/dashboard/assessments" class="dash-nav-item">{{ t('side.assessment') }}</a>
+    <a href="/dashboard/records" class="dash-nav-item">{{ t('side.records') }}</a>
+    <a href="/teleconsultation" class="dash-nav-item">{{ t('side.doctor') }}</a>
+    <a href="/clinics" class="dash-nav-item">{{ t('side.findcare') }}</a>
+    <a href="/dashboard/reminders" class="dash-nav-item">{{ t('side.reminders') }}</a>
+    <a href="/family/bracelet" class="dash-nav-item active">{{ t('side.bracelet') }}</a>
+  </nav>
+  <div class="dash-sidebar-footer"><a href="/logout" class="dash-logout-btn">{{ t('side.signout') }}</a></div>
+</aside>
+
+<main class="dash-main">
+  <div class="dash-header"><div>
+    <h1 class="dash-title">{{ t('side.bracelet') }}</h1>
+    <p class="dash-sub">{{ 'Orang yang menemukan keluarga Anda memindai gelang, lalu menelepon atau mengirim lokasi kepada Anda.' if idn else 'Whoever finds your relative scans the bracelet, then calls you or sends you their location.' }}</p>
+  </div></div>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for cat, msg in messages %}<div class="flash-{{ cat }}">{{ msg }}</div>{% endfor %}
+  {% endwith %}
+
+  {% for tag in tags %}
+  <div class="dash-card br-card">
+    <div class="dash-card-title">{{ tag.display_name }}{% if not tag.active %} <span class="br-off">{{ '(nonaktif)' if idn else '(turned off)' }}</span>{% endif %}</div>
+    <div style="font-size:13px;color:var(--text-muted);margin-top:4px">
+      {{ tag.contact1_name }}, {{ pretty_phone(tag.contact1_phone) }}<br>
+      {% if tag.last_scan_at %}{{ 'Terakhir dibuka' if idn else 'Last opened' }} {{ (tag.last_scan_at + wib).strftime('%d %b %Y, %H:%M') }} WIB{% else %}{{ 'Belum pernah dipindai' if idn else 'Not scanned yet' }}{% endif %}
+    </div>
+    <div class="br-actions">
+      <a class="dash-action-btn" href="/family/bracelet/{{ tag.id }}/print.pdf">{{ 'Unduh lembar cetak (PDF)' if idn else 'Download print sheet (PDF)' }}</a>
+      {% if tag.active %}<a class="br-quiet" href="/s/{{ tag.token }}" target="_blank" rel="noopener">{{ 'Lihat halaman pindai' if idn else 'See the scan page' }}</a>{% endif %}
+      <form method="POST" action="/family/bracelet/{{ tag.id }}/toggle"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="br-quiet">{{ ('Nonaktifkan' if idn else 'Turn off') if tag.active else ('Aktifkan' if idn else 'Turn on') }}</button></form>
+      <form method="POST" action="/family/bracelet/{{ tag.id }}/delete" onsubmit="return confirm({{ ('Hapus? Gelang yang sudah dicetak tidak akan berfungsi lagi.' if idn else 'Delete? The printed bracelet will stop working for good.')|tojson|forceescape }})"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="br-quiet">{{ 'Hapus' if idn else 'Delete' }}</button></form>
+    </div>
+    <details><summary>{{ 'Ubah data' if idn else 'Edit details' }}</summary>
+      <form method="POST" action="/family/bracelet/save" style="margin-top:10px">{{ fields(tag) }}
+        <button class="dash-action-btn">{{ 'Simpan' if idn else 'Save' }}</button></form>
+    </details>
+  </div>
+  {% endfor %}
+
+  {% if tags and not push_on %}
+  <p class="br-note">{{ 'Nyalakan notifikasi di Ringkasan agar Anda tahu saat gelang dipindai.' if idn else 'Turn on notifications from your Overview page to be told when a bracelet is scanned.' }}</p>
+  {% endif %}
+
+  {% if tags|length < max_tags %}
+  <div class="dash-card br-card">
+    <details {{ 'open' if not tags }}><summary>{{ 'Buat gelang' if idn else 'Make a bracelet' }}</summary>
+      <form method="POST" action="/family/bracelet/save" style="margin-top:10px">{{ fields() }}
+        <label class="br-consent"><input type="checkbox" name="consent" value="yes" required>
+          <span>{{ 'Orang ini setuju memakai gelang dan menampilkan data di atas, atau saya berwenang memutuskan untuknya. Kontak di atas juga setuju nomornya ditampilkan.' if idn else 'This person agrees to wear the bracelet and show these details, or I am legally allowed to decide for them. The contacts also agree to their numbers being shown.' }}</span></label>
+        <button class="dash-action-btn">{{ 'Buat gelang' if idn else 'Make the bracelet' }}</button></form>
+    </details>
+  </div>
+  {% endif %}
+
+  <div class="dash-card br-card">
+    <div class="dash-card-title" style="margin-bottom:10px">{{ 'Cara membuatnya' if idn else 'How to make it' }}</div>
+    <ol class="br-steps">
+      <li>{{ 'Cetak PDF pada skala 100%. Isinya gelang kertas, kartu dompet, dan stiker.' if idn else 'Print the PDF at 100% scale. It has a paper wristband, a wallet card and stickers.' }}</li>
+      <li>{{ 'Paling cepat: gunting gelang, laminasi, lalu pasang longgar.' if idn else 'Quickest: cut out the wristband, laminate it and close it loosely.' }}</li>
+      <li>{{ 'Lebih awet: cetak 3D' if idn else 'More durable: 3D-print' }} <a href="{{ url_for('static', filename='files/caremate-bracelet-tag.stl', v='1') }}" download>{{ 'liontin gelang (STL)' if idn else 'the bracelet tag (STL)' }}</a>{{ ', tempel stiker di cekungannya, lalu pasang tali 20 mm.' if idn else ', put a sticker in the recess and thread a 20 mm strap through it.' }}</li>
+      <li>{{ 'Uji dengan dua ponsel dan lakukan satu panggilan percobaan.' if idn else 'Test it with two phones and make one test call.' }}</li>
+    </ol>
+    <p class="br-note" style="margin:12px 0 0">{{ 'Gelang ini tidak melacak lokasi. Gelang hanya membantu jika ada orang yang memindai atau menelepon, jadi jangan jadikan satu-satunya pengaman.' if idn else "The bracelet does not track location. It only works when someone scans it or calls, so don't make it the only safeguard." }}</p>
+  </div>
+</main>
+</body>
+</html>

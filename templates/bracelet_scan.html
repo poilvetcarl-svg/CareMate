@@ -1,0 +1,95 @@
+{% set idn = lang == 'id' %}
+<!DOCTYPE html>
+<html lang="{{ lang }}">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>{{ 'Mohon bantu' if idn else 'Please help' }}, CareMate</title>
+  {# Self-contained on purpose: must open fast on a weak signal. #}
+  <style>
+    * { box-sizing:border-box; margin:0; padding:0 }
+    body { font:400 17px/1.5 'Inter Tight',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif; background:#F6F4EF; color:#16151A; padding:20px 16px 40px }
+    main { max-width:460px; margin:0 auto }
+    .top { display:flex; justify-content:space-between; align-items:center; font-size:14px; color:#6B6873; margin-bottom:28px }
+    .top a { color:#147C75; font-weight:600; padding:10px 0 }
+    h1 { font-size:30px; line-height:1.15; font-weight:700; letter-spacing:-.02em; margin-bottom:10px }
+    .lead { color:#4A4852; margin-bottom:22px }
+    .btn { display:block; width:100%; border:0; border-radius:16px; padding:17px 18px; font-family:inherit; font-weight:700; font-size:18px; line-height:1.3; text-align:center; text-decoration:none; cursor:pointer; margin-bottom:12px }
+    .btn small { display:block; font-weight:500; font-size:15px; opacity:.9 }
+    .call { background:#147C75; color:#fff }
+    .loc { background:#16151A; color:#fff }
+    .alt { background:#fff; color:#16151A; border:1.5px solid #D9D4C9 }
+    .btn:focus-visible, a:focus-visible { outline:3px solid #B9B4F0; outline-offset:2px }
+    .hint { font-size:14px; color:#6B6873; margin:-2px 0 20px }
+    .box { background:#fff; border:1px solid #E6E2DA; border-radius:16px; padding:18px; margin-top:12px }
+    .box h2 { font-size:17px; margin-bottom:8px }
+    .box li { margin:0 0 6px 20px }
+    .box a { color:#147C75; font-weight:700 }
+    .note { margin-bottom:10px }
+  </style>
+</head>
+<body>
+<main>
+  <div class="top"><span>CareMate</span>
+    <a href="?lang={{ 'en' if idn else 'id' }}" lang="{{ 'en' if idn else 'id' }}">{{ 'English' if idn else 'Bahasa Indonesia' }}</a>
+  </div>
+  {% if tag %}
+  <h1>{{ 'Halo, ini ' ~ tag.display_name ~ '.' if idn else 'Hello, this is ' ~ tag.display_name ~ '.' }}</h1>
+  <p class="lead">{{ 'Mungkin sedang bingung atau tersesat. Mohon temani sebentar dan hubungi keluarganya.' if idn else 'They may be confused or lost. Please stay with them for a moment and contact their family.' }}</p>
+
+  <a class="btn call" href="tel:{{ tag.contact1_phone }}">{{ 'Telepon' if idn else 'Call' }} {{ tag.contact1_name }}<small>{{ pretty_phone(tag.contact1_phone) }}</small></a>
+  {% if tag.contact2_phone %}
+  <a class="btn alt" href="tel:{{ tag.contact2_phone }}">{{ 'Telepon' if idn else 'Call' }} {{ tag.contact2_name or ('keluarga' if idn else 'family') }}<small>{{ pretty_phone(tag.contact2_phone) }}</small></a>
+  {% endif %}
+  <button class="btn loc" id="loc" type="button">{{ 'Kirim lokasi lewat WhatsApp' if idn else 'Send location on WhatsApp' }}</button>
+  <p class="hint" id="hint" role="status">{{ 'Lokasi Anda hanya dikirim ke keluarganya. CareMate tidak menyimpannya.' if idn else 'Your location goes only to the family. CareMate does not store it.' }}</p>
+
+  <div class="box">
+    <h2>{{ 'Sambil menunggu' if idn else 'While you wait' }}</h2>
+    {% if tag.calm_note %}<p class="note">{{ tag.calm_note }}</p>{% endif %}
+    <ul>
+      <li>{{ 'Bicara pelan dan tenang, sebut namanya.' if idn else 'Speak slowly and calmly, and use their name.' }}</li>
+      <li>{{ 'Ajak duduk di tempat teduh dan aman dari jalan.' if idn else 'Help them sit in the shade, away from traffic.' }}</li>
+      <li>{{ 'Jangan tinggalkan sendirian dan jangan memaksa.' if idn else "Don't leave them alone, and don't force them." }}</li>
+    </ul>
+  </div>
+  <div class="box">
+    <h2>{{ 'Terluka atau dalam bahaya?' if idn else 'Hurt or in danger?' }}</h2>
+    <p>{{ 'Ambulans' if idn else 'Ambulance' }} <a href="tel:119">119</a> &nbsp; {{ 'Polisi' if idn else 'Police' }} <a href="tel:110">110</a></p>
+  </div>
+  <script>
+  (function () {
+    var T = {{ {
+      'num': tag.contact1_phone[1:], 'token': tag.token,
+      'msg': ('Halo, saya sedang bersama ' ~ tag.display_name ~ '.') if idn else ('Hello, I am with ' ~ tag.display_name ~ '.'),
+      'here': 'Lokasi kami: ' if idn else 'Our location: ',
+      'noloc': 'Saya akan mengirim lokasi di chat ini.' if idn else 'I will send our location in this chat.',
+      'wait': 'Mencari lokasi...' if idn else 'Finding your location...',
+      'fail': 'Lokasi tidak tersedia. Mohon tulis tempatnya di WhatsApp.' if idn else 'Location is not available. Please type where you are in WhatsApp.'
+    } | tojson }};
+    fetch('/api/bracelet/' + T.token + '/scan', { method: 'POST' }).catch(function () {});
+    var btn = document.getElementById('loc'), hint = document.getElementById('hint');
+    function open(line) {
+      btn.disabled = false;
+      location.href = 'https://wa.me/' + T.num + '?text=' + encodeURIComponent(T.msg + ' ' + line);
+    }
+    function failed() { hint.textContent = T.fail; setTimeout(function () { open(T.noloc); }, 1200); }
+    btn.onclick = function () {
+      if (!navigator.geolocation) return failed();
+      btn.disabled = true; hint.textContent = T.wait;
+      navigator.geolocation.getCurrentPosition(function (p) {
+        open(T.here + 'https://maps.google.com/?q=' + p.coords.latitude.toFixed(6) + ',' + p.coords.longitude.toFixed(6));
+      }, failed, { enableHighAccuracy: true, timeout: 12000, maximumAge: 30000 });
+    };
+  })();
+  </script>
+  {% else %}
+  <h1>{{ 'Gelang ini tidak aktif.' if idn else 'This bracelet is not active.' }}</h1>
+  <p class="lead">{{ 'Jika seseorang di dekat Anda tampak bingung atau tersesat, mohon temani dan hubungi bantuan.' if idn else 'If someone near you seems confused or lost, please stay with them and call for help.' }}</p>
+  <a class="btn call" href="tel:110">{{ 'Polisi 110' if idn else 'Police 110' }}</a>
+  <a class="btn alt" href="tel:119">{{ 'Ambulans 119' if idn else 'Ambulance 119' }}</a>
+  {% endif %}
+</main>
+</body>
+</html>

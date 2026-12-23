@@ -294,6 +294,25 @@ class VaccineReminder(db.Model):
     created_at    = db.Column(db.DateTime,    default=datetime.utcnow)
 
 
+# ── SAFETY BRACELET (QR tag for a relative who may get lost) ──────────────────
+class SafetyTag(db.Model):
+    id             = db.Column(db.Integer, primary_key=True)
+    user_id        = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False, index=True)
+    token          = db.Column(db.String(16), unique=True, nullable=False, index=True)
+    display_name   = db.Column(db.String(40), nullable=False)   # first name or nickname, shown publicly
+    calm_note      = db.Column(db.String(160))                  # shown publicly, never medical details
+    contact1_name  = db.Column(db.String(40), nullable=False)
+    contact1_phone = db.Column(db.String(20), nullable=False)
+    contact2_name  = db.Column(db.String(40))
+    contact2_phone = db.Column(db.String(20))
+    active         = db.Column(db.Boolean, default=True, nullable=False)
+    consent_at     = db.Column(db.DateTime, nullable=False)     # caregiver confirmed permission
+    last_scan_at   = db.Column(db.DateTime)
+    created_at     = db.Column(db.DateTime, default=datetime.utcnow)
+
+    owner = db.relationship('User', backref=db.backref('safety_tags', lazy=True, cascade='all, delete-orphan'))
+
+
 # ── COMPANY (B2B) ─────────────────────────────────────────────────────────────
 class Company(db.Model):
     id            = db.Column(db.Integer, primary_key=True)
